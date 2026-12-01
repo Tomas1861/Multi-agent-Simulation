@@ -1,6 +1,6 @@
 # MAEC-Sim
 
-**LLM-Driven Multi-Agent Simulation of Multi-Dimensional Emotional Contagion under Heterogeneous Negative Information Attacks**
+**Multi-Agent Simulation of Multidimensional Emotional Contagion under Heterogeneous Negative Information Attacks using Large Language Models**
 
 MAEC-Sim simulates a Chinese-language social media discussion. Ordinary users and four types of attacker browse, comment and reply. Three intervention strategies can respond to the evolving discussion. The dataset produced by a run contains agent trajectories, group emotion snapshots and platform-level counts. The manuscript uses these outputs to compare attack intensity, attacker composition and intervention conditions.
 
