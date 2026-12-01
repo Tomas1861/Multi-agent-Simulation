@@ -1,0 +1,8 @@
+numpy
+scipy
+pytz
+requests
+pandas
+matplotlib
+seaborn
+networkx
