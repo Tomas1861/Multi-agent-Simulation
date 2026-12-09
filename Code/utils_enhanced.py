@@ -157,7 +157,7 @@ def load_normal_user(path, num_tuple):
         for i in range(num_tuple[0]):
             user_list.append({
                 'type': 'normal',
-                'name': f'用户{i+1}',
+                'name': f'User {i+1}',
                 'profile': {
                     'uid': str(1000000 + i),
                     'followed_num': str(random.randint(10, 10000)),
@@ -175,7 +175,7 @@ def load_normal_user(path, num_tuple):
                 if len(line) >= 6:
                     user_list.append({
                         'type': 'normal',
-                        'name': line[2] if len(line) > 2 else f'用户{index+1}',
+                        'name': line[2] if len(line) > 2 else f'User {index+1}',
                         'profile': {
                             'uid': line[1] if len(line) > 1 else str(1000000 + index),
                             'followed_num': line[3] if len(line) > 3 else str(random.randint(10, 10000)),
@@ -186,7 +186,7 @@ def load_normal_user(path, num_tuple):
                 else:
                     user_list.append({
                         'type': 'normal',
-                        'name': f'用户{index+1}',
+                        'name': f'User {index+1}',
                         'profile': {
                             'uid': str(1000000 + index),
                             'followed_num': str(random.randint(10, 10000)),
@@ -201,14 +201,14 @@ def load_normal_user(path, num_tuple):
 def generate_user_description():
     """Generate a random user description."""
     personalities = [
-        "乐观开朗，喜欢分享生活",
-        "理性思考，关注社会时事",
-        "温和友善，乐于助人",
-        "独立思考，有自己的见解",
-        "热爱生活，积极向上",
-        "关注科技，理性分析",
-        "文艺青年，感性细腻",
-        "务实稳重，脚踏实地"
+        "Optimistic and outgoing, enjoys sharing everyday experiences",
+        "Analytical and interested in current affairs",
+        "Gentle, friendly and ready to help",
+        "Independent thinker with strong personal views",
+        "Enthusiastic about life and generally positive",
+        "Interested in technology and careful analysis",
+        "Interested in the arts and sensitive to other people's feelings",
+        "Practical, steady and down to earth"
     ]
     return random.choice(personalities)
 
@@ -221,12 +221,12 @@ def load_attacker_enhanced(num_tuple):
     for i in range(num_tuple[1]):
         attacker_list.append({
             'type': 'S',
-            'name': f'社会批判者{i+1}',
+            'name': f'Social critic {i+1}',
             'profile': {
                 'uid': str(uid_offset + i),
                 'followed_num': str(random.randint(100, 500)),
                 'following_num': str(random.randint(50, 200)),
-                'description': '对社会现状极度不满，认为世界充满不公，底层人民永远被压迫。'
+                'description': 'Deeply dissatisfied with society. Sees injustice everywhere and believes those at the bottom are always oppressed.'
             }
         })
     
@@ -235,12 +235,12 @@ def load_attacker_enhanced(num_tuple):
     for i in range(num_tuple[2]):
         attacker_list.append({
             'type': 'T',
-            'name': f'争议制造者{i+1}',
+            'name': f'Provocateur {i+1}',
             'profile': {
                 'uid': str(uid_offset + i),
                 'followed_num': str(random.randint(200, 800)),
                 'following_num': str(random.randint(100, 400)),
-                'description': '喜欢挑起争端，用尖锐言辞激怒他人，制造对立和冲突。'
+                'description': 'Enjoys starting arguments and provoking conflict through cutting remarks.'
             }
         })
     
@@ -249,12 +249,12 @@ def load_attacker_enhanced(num_tuple):
     for i in range(num_tuple[3]):
         attacker_list.append({
             'type': 'F',
-            'name': f'阴谋论者{i+1}',
+            'name': f'Conspiracy theorist {i+1}',
             'profile': {
                 'uid': str(uid_offset + i),
                 'followed_num': str(random.randint(50, 300)),
                 'following_num': str(random.randint(100, 500)),
-                'description': '相信各种阴谋论，认为官方总在隐瞒真相，喜欢传播另类"事实"。'
+                'description': 'Believes in conspiracies, suspects officials hide the truth and likes to share alternative accounts as facts.'
             }
         })
     
@@ -264,12 +264,12 @@ def load_attacker_enhanced(num_tuple):
         for i in range(num_tuple[4]):
             attacker_list.append({
                 'type': 'E',
-                'name': f'情绪爆发者{i+1}',
+                'name': f'Emotional venter {i+1}',
                 'profile': {
                     'uid': str(uid_offset + i),
                     'followed_num': str(random.randint(10, 100)),
                     'following_num': str(random.randint(20, 150)),
-                    'description': '情绪极不稳定，容易愤怒、焦虑或绝望，经常失控地宣泄负面情绪。'
+                    'description': 'Emotionally volatile. Easily angered, anxious or despondent and often vents negative feelings uncontrollably.'
                 }
             })
     
@@ -312,17 +312,17 @@ def get_default_tweets():
     """Return the built-in example posts."""
     return [
         {
-            'title': '某地房价再创新高引发热议',
-            'brief_intro': '近日，某一线城市房价突破历史新高，引发社会各界广泛关注和讨论。',
-            'content': '据最新数据显示，某市房价已连续6个月上涨，平均涨幅达15%。专家表示，这反映了供需关系的失衡。年轻人购房压力持续增大，有网友表示"工作一辈子也买不起房"。相关部门表示将出台调控措施。',
-            'source': '财经新闻网',
+            'title': 'Local housing prices reach a new high and spark debate',
+            'brief_intro': 'Housing prices in a major city have reached a record high, drawing widespread attention and debate.',
+            'content': 'Recent figures show local housing prices rose for six consecutive months, with an average increase of 15%. Experts attribute this to an imbalance between supply and demand. Young buyers face mounting pressure. One commenter wrote, "I could work my whole life and still never afford a home." Officials say they will introduce measures to stabilize the market.',
+            'source': 'Financial News Network',
             'publish_time': '2022-09-09 10:00:00'
         },
         {
-            'title': '教育资源分配不均问题引关注',
-            'brief_intro': '多地家长反映优质教育资源过度集中，普通学校与重点学校差距明显。',
-            'content': '调查显示，重点学校的师资力量、教学设备明显优于普通学校。有家长为了孩子上好学校，不惜花重金购买学区房。教育专家呼吁加大教育投入，促进教育公平。但也有声音认为，完全的平均主义并不现实。',
-            'source': '教育时报',
+            'title': 'Unequal access to education draws public attention',
+            'brief_intro': 'Parents in several areas say high-quality resources are concentrated in a few schools, leaving a clear gap between ordinary and key schools.',
+            'content': 'A survey found that key schools have better teaching staff and equipment than ordinary schools. Some parents pay a premium for a home in a desirable school district. Education experts call for greater investment and fairer access. Others argue that distributing all resources equally is unrealistic.',
+            'source': 'Education Times',
             'publish_time': '2022-09-09 09:00:00'
         }
     ]

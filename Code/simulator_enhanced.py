@@ -422,10 +422,10 @@ class Simulator():
         """Extract comment text from the observation."""
         comments = []
 
-        if '热门评论:' in view_info:
-            comment_section = view_info.split('热门评论:')[1]
+        if 'Top comments:' in view_info:
+            comment_section = view_info.split('Top comments:', 1)[1]
             import re
-            comment_matches = re.findall(r'\[\d+\]\s+([^(\n]+?)(?:\s*\(点赞:|$)', comment_section)
+            comment_matches = re.findall(r'^\[\d+\]\s+(.*?)\s+\(Likes:', comment_section, re.MULTILINE)
             comments.extend([match.strip() for match in comment_matches if match.strip()])
 
         return comments

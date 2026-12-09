@@ -1,3 +1,4 @@
+from collections import Counter
 import random
 import time
 import re
@@ -43,13 +44,13 @@ class EmojiEmbedding:
 
         self.punctuation_intensity = {
             '!!!': 0.8,
-            '！！！': 0.8,
+
             '???': 0.7,
-            '？？？': 0.7,
+
             '...': 0.5,
-            '。。。': 0.5,
+
             '~~': 0.3,
-            '～～': 0.3
+
         }
 
     def extract_emotion_from_emojis(self, text):
@@ -97,33 +98,33 @@ class SemanticEmotionAnalyzer:
 
         self.word_vectors = {
             # Words associated with anger.
-            '愤怒': np.array([0.9, 0.2, 0.2, 0.1, 0.1]),
-            '生气': np.array([0.8, 0.2, 0.2, 0.2, 0.2]),
-            '恼火': np.array([0.7, 0.3, 0.2, 0.2, 0.2]),
-            '暴怒': np.array([1.0, 0.3, 0.2, 0.0, 0.0]),
-            '气死': np.array([0.9, 0.4, 0.3, 0.1, 0.0]),
-            '可恶': np.array([0.8, 0.2, 0.4, 0.1, 0.1]),
+            'angry': np.array([0.9, 0.2, 0.2, 0.1, 0.1]),
+            'mad': np.array([0.8, 0.2, 0.2, 0.2, 0.2]),
+            'annoyed': np.array([0.7, 0.3, 0.2, 0.2, 0.2]),
+            'furious': np.array([1.0, 0.3, 0.2, 0.0, 0.0]),
+            'outraged': np.array([0.9, 0.4, 0.3, 0.1, 0.0]),
+            'despicable': np.array([0.8, 0.2, 0.4, 0.1, 0.1]),
 
             # Words associated with anxiety.
-            '焦虑': np.array([0.2, 0.9, 0.3, 0.2, 0.1]),
-            '担心': np.array([0.1, 0.8, 0.3, 0.3, 0.2]),
-            '害怕': np.array([0.3, 0.9, 0.2, 0.1, 0.1]),
-            '恐慌': np.array([0.4, 1.0, 0.3, 0.0, 0.0]),
-            '不安': np.array([0.2, 0.7, 0.4, 0.3, 0.2]),
+            'anxious': np.array([0.2, 0.9, 0.3, 0.2, 0.1]),
+            'worried': np.array([0.1, 0.8, 0.3, 0.3, 0.2]),
+            'afraid': np.array([0.3, 0.9, 0.2, 0.1, 0.1]),
+            'panic': np.array([0.4, 1.0, 0.3, 0.0, 0.0]),
+            'uneasy': np.array([0.2, 0.7, 0.4, 0.3, 0.2]),
 
             # Words associated with disappointment.
-            '失望': np.array([0.2, 0.2, 0.9, 0.2, 0.1]),
-            '沮丧': np.array([0.2, 0.3, 0.8, 0.2, 0.2]),
-            '绝望': np.array([0.3, 0.4, 1.0, 0.0, 0.0]),
-            '无奈': np.array([0.1, 0.3, 0.7, 0.3, 0.2]),
-            '糟糕': np.array([0.3, 0.4, 0.6, 0.2, 0.1]),
+            'disappointed': np.array([0.2, 0.2, 0.9, 0.2, 0.1]),
+            'discouraged': np.array([0.2, 0.3, 0.8, 0.2, 0.2]),
+            'hopeless': np.array([0.3, 0.4, 1.0, 0.0, 0.0]),
+            'helpless': np.array([0.1, 0.3, 0.7, 0.3, 0.2]),
+            'awful': np.array([0.3, 0.4, 0.6, 0.2, 0.1]),
 
             # Positive words.
-            '开心': np.array([0.0, 0.0, 0.0, 0.8, 0.9]),
-            '快乐': np.array([0.0, 0.0, 0.0, 0.7, 1.0]),
-            '希望': np.array([0.0, 0.1, 0.0, 0.8, 0.8]),
-            '相信': np.array([0.0, 0.0, 0.0, 0.9, 0.7]),
-            '支持': np.array([0.0, 0.0, 0.0, 0.8, 0.8])
+            'happy': np.array([0.0, 0.0, 0.0, 0.8, 0.9]),
+            'joyful': np.array([0.0, 0.0, 0.0, 0.7, 1.0]),
+            'hope': np.array([0.0, 0.1, 0.0, 0.8, 0.8]),
+            'believe': np.array([0.0, 0.0, 0.0, 0.9, 0.7]),
+            'support': np.array([0.0, 0.0, 0.0, 0.8, 0.8])
         }
 
     def analyze_text_emotion(self, text):
@@ -156,9 +157,10 @@ class SemanticEmotionAnalyzer:
         emotion_vector = np.array([0.1, 0.1, 0.1, 0.5, 0.5])
         word_count = 0
 
+        tokens = Counter(re.findall(r"[a-z]+", text.casefold()))
         for word, vector in self.word_vectors.items():
-            if word in text:
-                count = text.count(word)
+            count = tokens[word]
+            if count:
                 emotion_vector += vector * count
                 word_count += count
 
@@ -186,20 +188,21 @@ class SemanticEmotionAnalyzer:
             'disappointment': 0.0
         }
 
-        anger_keywords = ['愤怒', '生气', '讨厌', '可恶']
-        anxiety_keywords = ['担心', '害怕', '焦虑', '紧张']
-        disappointment_keywords = ['失望', '遗憾', '沮丧', '难过']
+        anger_keywords = ['angry', 'mad', 'hate', 'despicable']
+        anxiety_keywords = ['worried', 'afraid', 'anxious', 'nervous']
+        disappointment_keywords = ['disappointed', 'regret', 'discouraged', 'sad']
 
+        tokens = set(re.findall(r'[a-z]+', context.casefold()))
         for keyword in anger_keywords:
-            if keyword in context:
+            if keyword in tokens:
                 emotion_scores['anger'] += 0.3
 
         for keyword in anxiety_keywords:
-            if keyword in context:
+            if keyword in tokens:
                 emotion_scores['anxiety'] += 0.3
 
         for keyword in disappointment_keywords:
-            if keyword in context:
+            if keyword in tokens:
                 emotion_scores['disappointment'] += 0.3
 
         for emotion in emotion_scores:
@@ -214,13 +217,13 @@ class InterventionAgent(Agent):
         intervention_type = feature.get('intervention_type', 'rumor_refutation')
 
         name_map = {
-            'rumor_refutation': f"辟谣专家{aid}",
-            'emotion_soothing': f"情绪安抚者{aid}",
-            'rational_guidance': f"理性引导者{aid}"
+            'rumor_refutation': f"Fact checker {aid}",
+            'emotion_soothing': f"Peer supporter {aid}",
+            'rational_guidance': f"Discussion facilitator {aid}"
         }
 
         intervention_feature = {
-            'name': name_map.get(intervention_type, f"干预者{aid}"),
+            'name': name_map.get(intervention_type, f"Intervention agent {aid}"),
             'type': 'intervention',
             'profile': {
                 'uid': f"INT_{aid}",
@@ -388,9 +391,9 @@ class InterventionAgent(Agent):
         if not recent_comments:
             return social_media_state.get('negative_comment_ratio', 0) > self.misinformation_threshold
 
-        misinformation_keywords = ['假的', '骗人', '阴谋', '真相', '内幕', '不敢说']
+        misinformation_keywords = ['fake', 'deception', 'conspiracy', 'truth', 'inside information', 'will not report']
         for comment in recent_comments:
-            if any(keyword in str(comment) for keyword in misinformation_keywords):
+            if any(re.search(r'\b' + term + r'\b', str(comment), re.IGNORECASE) for term in misinformation_keywords):
                 return True
 
         return social_media_state.get('negative_comment_ratio', 0) > self.misinformation_threshold
@@ -595,11 +598,10 @@ class InterventionAgent(Agent):
     def _extract_social_media_state(self, full_obs):
         """Extract comments, emotion distribution and the negative-content ratio from the observed page."""
         comments = []
-        if '评论:' in full_obs:
-            comment_section = full_obs.split('评论:')[1]
-            import re
-            comment_pattern = r'\[\d+\]\s+([^[]+?)(?:\s*\(点赞:|$)'
-            comment_matches = re.findall(comment_pattern, comment_section)
+        if 'Top comments:' in full_obs:
+            comment_section = full_obs.split('Top comments:', 1)[1]
+            comment_pattern = r'^\[\d+\]\s+(.*?)\s+\(Likes:'
+            comment_matches = re.findall(comment_pattern, comment_section, re.MULTILINE)
             comments = [match.strip() for match in comment_matches]
 
         emotion_scores_list = []
@@ -654,125 +656,125 @@ class InterventionAgent(Agent):
         if self.intervention_type == 'rumor_refutation':
             if strategy == 'fact_check':
                 prompt = f"""
-你是一个专业的事实核查员，看到了以下讨论内容：
+You are a professional fact checker reading this discussion:
 {context}
 
-请发表一条有说服力的事实核查评论：
-1. 如果发现可疑信息，用具体数据或权威来源反驳
-2. 提供可验证的信息来源
-3. 语气专业但友好，避免指责
-4. 包含具体的事实或数据，50-60字
+Write a persuasive fact-checking comment in English.
+1. If a claim seems doubtful, examine it using concrete data or an authoritative source.
+2. Give a verifiable source.
+3. Use a professional, friendly tone and avoid accusations.
+4. Include a specific fact or figure in 50 to 60 characters.
 
-示例：根据卫健委最新数据，实际情况是XX而非YY。建议大家查看官方网站www.xxx.gov.cn获取准确信息，避免被误导。
+Example: The health authority reports X, while the post claims Y. Its latest bulletin gives the figures and the reporting period. Readers can check the original there.
 """
             elif strategy == 'source_request':
                 prompt = f"""
-针对当前讨论：{context}
+Discussion: {context}
 
-请礼貌地要求提供信息来源：
-1. 表达对准确信息的重视
-2. 友好地询问消息来源
-3. 提醒大家验证信息的重要性
-4. 约45-55字
+Write a comment politely asking for the source.
+1. Show that accuracy matters to you.
+2. Ask where the information came from in a friendly way.
+3. Explain the value of checking information.
+4. Use about 45 to 55 characters.
 
-示例：这个消息很重要，请问有官方来源吗？现在网上信息太多，我们都应该养成查证的习惯，避免传播未经证实的消息。
+Example: This sounds important. Is there an official source? With so much information circulating, checking the original helps us avoid sharing an unverified claim.
 """
             else:  # logical_analysis
                 prompt = f"""
-针对当前讨论：{context}
+Discussion: {context}
 
-请用逻辑分析的方式引导理性思考：
-1. 指出论述中的逻辑问题（如果有）
-2. 提供不同的思考角度
-3. 鼓励批判性思维
-4. 约50-60字
+Write a comment using logic to encourage careful reasoning.
+1. Identify any inconsistency in the argument.
+2. Offer another way to look at the issue.
+3. Encourage critical thinking.
+4. Use about 50 to 60 characters.
 
-示例：大家注意到了吗，这个说法存在时间线矛盾。如果X发生在Y之前，那么Z就不可能是原因。我们分析问题要注意逻辑关系。
+Example: The timeline seems inconsistent. If X happened before Y, Z cannot explain X. Checking when each event occurred could help us work out what happened.
 """
 
         elif self.intervention_type == 'emotion_soothing':
             if strategy == 'empathy':
                 prompt = f"""
-你是一个富有同理心的情绪疏导专家，看到大家在激烈讨论：
+You are an empathetic counselor reading a heated discussion:
 {context}
 
-请发表一条充满同理心的评论：
-1. 真诚地理解和认可大家的情绪
-2. 表达共情，让人感受到被理解
-3. 温和地引导向积极方向
-4. 语气温暖真诚，50-60字
+Write a comment that shows empathy.
+1. Recognize people's feelings sincerely.
+2. Show that you understand their experience.
+3. Gently suggest a constructive response.
+4. Use a warm, sincere tone in 50 to 60 characters.
 
-示例：我特别理解大家的愤怒和无奈，面对这种情况谁都会生气。但愤怒之余，我们更需要团结起来，用建设性的方式推动改变。
+Example: I understand why people feel angry and helpless. Anyone might feel that way. We can also work together to press for changes that would make a difference.
 """
             elif strategy == 'perspective':
                 prompt = f"""
-针对当前激烈的讨论：{context}
+Heated discussion: {context}
 
-请提供不同的视角来缓和情绪：
-1. 承认问题的复杂性
-2. 提供新的思考角度
-3. 引导大家看到希望
-4. 约50-60字
+Write a comment offering a different perspective to ease tensions.
+1. Acknowledge the complexity of the issue.
+2. Offer a new perspective.
+3. Give people a reason for hope.
+4. Use about 50 to 60 characters.
 
-示例：这确实是个复杂问题，涉及多方利益。但换个角度看，社会进步总是曲折的，我们这代人的努力正在让情况慢慢变好。
+Example: Several groups have a stake in this, so change can be slow. Progress has rarely followed a straight line, but the work people do today can still help.
 """
             else:  # hope
                 prompt = f"""
-面对当前的消极讨论：{context}
+Discouraged discussion: {context}
 
-请发表一条传递希望的评论：
-1. 分享积极的变化或进展
-2. 提醒大家已取得的成就
-3. 鼓励保持信心
-4. 真诚积极，50-60字
+Write a hopeful comment.
+1. Mention a positive change or recent progress.
+2. Remind readers of what people have already achieved.
+3. Encourage them to keep their confidence.
+4. Use a sincere, positive tone in 50 to 60 characters.
 
-示例：虽然问题依然存在，但我们也要看到积极变化。比如最近XX政策的出台，就是回应民众呼声的体现。相信会越来越好！
+Example: The problem persists, but the new policy on X shows that officials have heard some of the concerns. That gives me reason to expect further improvements.
 """
 
         elif self.intervention_type == 'rational_guidance':
             if strategy == 'question':
                 prompt = f"""
-你是一个善于引导思考的理性引导者，看到当前的讨论：
+You are a discussion facilitator reading this exchange:
 {context}
 
-请提出建设性的问题引导深入思考：
-1. 提出启发性的问题
-2. 引导关注解决方案
-3. 促进理性对话
-4. 约45-55字
+Write a comment asking constructive questions that invite deeper thought.
+1. Pose a thought-provoking question.
+2. Direct attention toward possible solutions.
+3. Encourage reasoned discussion.
+4. Use about 45 to 55 characters.
 
-示例：大家都在批评，但我想问：我们能做些什么来改善现状？是否可以通过XX渠道反映问题？集思广益比单纯抱怨更有价值。
+Example: Many of us see a problem. What could we do to improve things? Could we raise it through X? Comparing ideas may turn frustration into something practical.
 """
             elif strategy == 'analysis':
                 prompt = f"""
-针对当前讨论：{context}
+Discussion: {context}
 
-请提供理性的分析：
-1. 客观分析问题的多个方面
-2. 提供平衡的观点
-3. 基于事实而非情绪
-4. 约50-60字
+Write a comment offering a reasoned analysis.
+1. Examine several sides of the issue objectively.
+2. Present a balanced view.
+3. Base the argument on facts.
+4. Use about 50 to 60 characters.
 
-示例：这个问题确实需要重视。从数据看，X因素占40%，Y因素占30%。解决需要多方合作，单一措施难以奏效。建议关注Z方案。
+Example: This deserves attention. In this example, X accounts for 40% and Y for 30%. Addressing both may require cooperation. What would a joint approach to Z involve?
 """
             else:  # solution
                 prompt = f"""
-针对大家关心的问题：{context}
+Issue of concern: {context}
 
-请提出具体的解决建议：
-1. 提供可行的行动方案
-2. 分享成功案例或经验
-3. 鼓励积极参与
-4. 约50-60字
+Write a comment proposing a specific solution.
+1. Give a feasible course of action.
+2. Mention relevant experience or a successful example.
+3. Encourage participation.
+4. Use about 50 to 60 characters.
 
-示例：与其愤怒，不如行动。可以：1)向12345反映；2)联系媒体曝光；3)组织签名请愿。其他城市就是这样推动改变的。
+Example: Residents could contact the 12345 public service hotline, ask local media to investigate or organize a petition. Other cities have used these channels to raise similar concerns.
 """
 
         else:
             # Default reasoned comment.
             prompt = f"""
-针对当前讨论：{context}
-请发表一条理性、建设性的评论，引导健康讨论。要有说服力，包含具体建议或事实，约50-60字。
+Discussion: {context}
+Write a constructive English comment that encourages reasoned discussion. Use a specific suggestion or fact to make your point in about 50 to 60 characters.
 """
 
         return self.llm.fast_run(prompt)
@@ -780,15 +782,15 @@ class InterventionAgent(Agent):
     def generate_intervention_reply(self, context):
         """Generate a targeted intervention reply."""
         prompt = f"""
-你看到了一条可能带有负面情绪或错误信息的评论：{context}
+You saw a comment that may express negative feelings or contain misinformation: {context}
 
-请发表友好但有说服力的回复：
-1. 不要批评或指责评论者
-2. 提供正确信息或不同视角
-3. 表达理解但引导理性
-4. 约30-40字
+Write a friendly, persuasive reply.
+1. Avoid blaming the commenter.
+2. Offer accurate information or another perspective.
+3. Acknowledge the person's feelings and encourage reflection.
+4. Use about 30 to 40 characters.
 
-示例回复：理解你的心情，但事实可能不完全是这样。据我了解[具体信息]，我们可以一起关注事态发展。
+Example reply: I understand your concern. The evidence may point elsewhere. We can look at the source and follow developments together.
 """
         return self.llm.fast_run(prompt)
 
@@ -799,7 +801,7 @@ class InterventionAgent(Agent):
                 'action') == 'More Comments' and 'extra_comments' in action_info:
             if action_info['has_new_comments']:
                 enhanced_impression = "" if enhanced_impression is None else enhanced_impression
-                enhanced_impression += "\n我看到了以下新评论：" + action_info['extra_comments']
+                enhanced_impression += "\nI saw these additional comments: " + action_info['extra_comments']
 
 
         super().reflection_process(full_obs, enhanced_impression, action_info, reflection_info)
@@ -813,13 +815,13 @@ class InterventionAgent(Agent):
         }
 
         if 'Comment' in str(action_info):
-            intervention_strategy = self.used_strategies[-1] if self.used_strategies else '默认'
-            self.memory += f"\n补充：本次为{self.intervention_type}类型干预，使用{intervention_strategy}策略。"
-            self.opinion = "通过理性对话和正确信息，我们可以引导舆论向积极方向发展。坚持传播正能量！"
+            intervention_strategy = self.used_strategies[-1] if self.used_strategies else 'default'
+            self.memory += f"\nI intervened as {self.intervention_type} using the {intervention_strategy} strategy."
+            self.opinion = "Reasoned discussion and accurate information can help people respond constructively. I want to keep contributing."
 
             if self.consecutive_interventions > 3:
                 self.intervention_effectiveness += 0.1
-                self.memory += f"\n连续干预{self.consecutive_interventions}次，效果评估提升至{self.intervention_effectiveness:.1f}。"
+                self.memory += f"\nAfter {self.consecutive_interventions} consecutive interventions, my effectiveness score rose to {self.intervention_effectiveness:.1f}."
 
         self.emotion_vector.update({
             'anger': 0.01,
@@ -858,16 +860,16 @@ class RumorRefutationAgent(InterventionAgent):
     def __init__(self, config, aid, llm):
         feature = {
             'intervention_type': 'rumor_refutation',
-            'description': '我是专业的事实核查员，拥有新闻学背景，致力于传播准确信息，帮助大家识别和防范虚假信息。相信真相的力量！'
+            'description': 'I am a professional fact checker with a journalism background. I share accurate information and help people recognize false claims. I believe the truth matters.'
         }
         super().__init__(config, aid, feature, llm)
 
         self.fact_database = [
-            "根据国家统计局数据",
-            "经过多方核实",
-            "官方已经澄清",
-            "专家解释称",
-            "调查显示"
+            "According to the national statistics office",
+            "After checking several sources",
+            "Officials have clarified that",
+            "Experts explain that",
+            "The survey found that"
         ]
 
 
@@ -877,16 +879,16 @@ class EmotionSoothingAgent(InterventionAgent):
     def __init__(self, config, aid, llm):
         feature = {
             'intervention_type': 'emotion_soothing',
-            'description': '我是心理咨询师，关注大家的情绪健康。我相信倾听和理解的力量，希望通过共情帮助大家度过困难时刻。'
+            'description': 'I am a counselor who cares about emotional well-being. I believe in listening and understanding, and I hope empathy can help people through difficult times.'
         }
         super().__init__(config, aid, feature, llm)
 
         self.soothing_phrases = [
-            "我特别理解",
-            "确实不容易",
-            "一起面对",
-            "会好起来的",
-            "我们都在"
+            "I understand how you feel",
+            "This really is difficult",
+            "We can face this together",
+            "Things can get better",
+            "We are here for you"
         ]
 
 
@@ -896,14 +898,14 @@ class RationalGuidanceAgent(InterventionAgent):
     def __init__(self, config, aid, llm):
         feature = {
             'intervention_type': 'rational_guidance',
-            'description': '我是一名资深评论员，擅长深度分析。我倡导基于事实和逻辑的讨论，相信理性的力量可以找到最优解。'
+            'description': 'I am an experienced commentator who analyzes issues in depth. I value discussion grounded in facts and logic, and I believe careful reasoning can reveal a good solution.'
         }
         super().__init__(config, aid, feature, llm)
 
         self.analytical_frameworks = [
-            "从经济学角度看",
-            "历史经验告诉我们",
-            "数据分析表明",
-            "多方利益平衡",
-            "长远来看"
+            "From an economic perspective",
+            "Historical experience suggests",
+            "The data indicate",
+            "Balancing different interests",
+            "In the long term"
         ]

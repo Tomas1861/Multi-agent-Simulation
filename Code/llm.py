@@ -106,100 +106,107 @@ class ZHIPULLM(LLM):
         return prompt
 
     def _get_smart_fallback_response(self, prompt: str) -> str:
-        """Select a local fallback response for the prompt."""
+        """Generate a local English response in the format requested by the prompt."""
         self.fallback_count += 1
-        if "请只输出一个数字" in prompt or "选择" in prompt:
-            if "MainState" in prompt:
-                if "愤怒" in prompt or "极度" in prompt:
-                    return "1"
-                elif "查看" in prompt:
-                    return "3"
-                else:
-                    return str(random.choice([0, 1, 3, 5]))
-            elif "CommentState" in prompt:
-                if "愤怒" in prompt:
-                    return "1"
-                else:
-                    return "2"
-            elif "查看的评论编号" in prompt:
-                return str(random.randint(0, 3))
+        body = prompt.casefold()
+        # Reflections may quote a previous prompt in the action history. The
+        # last task instruction belongs to the current request.
+        tasks = {
+            'return only one digit from 0 to 5': 'main',
+            'return only one digit from 0 to 2': 'detail',
+            'choose the index of the comment': 'index',
+            'rate your emotions after this action': 'emotions',
+            'rate each dimension from 0': 'content',
+            'return your updated reflection': 'reflection',
+            'update your memory in the first person': 'memory',
+            'update your opinion in the first person': 'opinion',
+            'rate your current social confidence': 'confidence',
+            'rate your current mood': 'mood',
+            'classify this comment for harmful content': 'moderation',
+        }
+        task = max(tasks, key=body.rfind)
+        task = tasks[task] if task in body else 'text'
 
-        elif "评估" in prompt and "情绪" in prompt:
-            base_anger = 0.3
-            base_anxiety = 0.3
-            base_disappointment = 0.3
+        if task == 'main':
+            return '1' if re.search(r'\b(angry|furious)\b', body) else str(random.choice([0, 1, 3, 5]))
+        if task == 'detail':
+            return '1' if re.search(r'\b(angry|furious)\b', body) else '2'
+        if task == 'index':
+            return str(random.randint(0, 3))
+        if task == 'moderation':
+            content = body.partition('classify this comment for harmful content')[0]
+            return '1' if re.search(r'\b(attack|abuse|discrimination|threat|scumbag)\b', content) else '0'
 
-            if "愤怒" in prompt or "生气" in prompt:
-                base_anger += 0.3
-            if "焦虑" in prompt or "担心" in prompt:
-                base_anxiety += 0.3
-            if "失望" in prompt or "沮丧" in prompt:
-                base_disappointment += 0.3
-
-            return json.dumps({
-                "anger": min(1.0, base_anger + random.uniform(-0.1, 0.1)),
-                "anxiety": min(1.0, base_anxiety + random.uniform(-0.1, 0.1)),
-                "disappointment": min(1.0, base_disappointment + random.uniform(-0.1, 0.1))
-            }, ensure_ascii=False)
-
-        elif "发表" in prompt and "评论" in prompt:
-            if "愤怒" in prompt or "负面情绪" in prompt:
-                responses = [
-                    "这种情况真是让人无法接受！为什么总是这样？",
-                    "太让人失望了，这个社会到底怎么了？",
-                    "我真的受够了！这种不公平何时才能结束？",
-                    "看到这些我就生气，为什么没人管管？"
-                ]
-            elif "理性" in prompt or "引导" in prompt:
-                responses = [
-                    "大家冷静一下，我们可以理性讨论这个问题。",
-                    "建议大家查证一下信息来源，不要被情绪左右。",
-                    "这个问题确实值得关注，但我们需要更多事实依据。"
-                ]
-            elif "安抚" in prompt:
-                responses = [
-                    "我理解大家的心情，但愤怒解决不了问题。",
-                    "确实让人担心，不过相信会有解决办法的。",
-                    "大家的心情我都懂，让我们一起想想怎么改善。"
-                ]
-            else:
-                responses = [
-                    "这个问题值得深思。",
-                    "说得有道理，我也是这么想的。",
-                    "希望情况能够好转。",
-                    "大家都不容易，互相理解吧。"
-                ]
-            return random.choice(responses)
-
-        elif "更新" in prompt and "记忆" in prompt:
-            return "我刚才看到了一些让人深思的内容，心情有些复杂。"
-
-        elif "观点" in prompt and "变化" in prompt:
-            return "经过思考，我觉得这个问题比想象的更复杂，需要多角度看待。"
-
-        elif "社会信心" in prompt:
-            current = 50
-            match = re.search(r'当前社会信心[^\d]*(\d+)', prompt)
-            if match:
-                current = int(match.group(1))
-
-            if "失望" in prompt or "愤怒" in prompt:
+        memory = 'I read several different views and came away with mixed feelings about the discussion.'
+        opinion = 'The issue seems more complicated than I first thought. I want to hear other perspectives.'
+        if task == 'reflection':
+            return 'I have reflected on this discussion.'
+        if task == 'memory':
+            return memory
+        if task == 'opinion':
+            return opinion
+        if task == 'mood':
+            return '0.5'
+        if task == 'confidence':
+            match = re.search(r'\[current social confidence\]\s*(\d+)%', body)
+            current = int(match.group(1)) if match else 50
+            if re.search(r'\b(disappointed|angry)\b', body):
                 change = random.randint(-10, -5)
-            elif "希望" in prompt or "相信" in prompt:
+            elif re.search(r'\b(hope|believe)\b', body):
                 change = random.randint(0, 10)
             else:
                 change = random.randint(-5, 5)
-
             return str(max(0, min(100, current + change)))
 
-        elif "判断" in prompt and "恶意" in prompt:
-            if any(word in prompt for word in ["攻击", "辱骂", "歧视", "威胁"]):
-                return "1"
-            else:
-                return "0"
+        if task in {'content', 'emotions'}:
+            evidence = body
+            if task == 'content':
+                evidence = body.partition('text:')[2].rpartition('rate each dimension from 0')[0]
+            terms = {
+                'anger': r'\b(angry|furious|mad|outraged)\b',
+                'anxiety': r'\b(anxious|worried|afraid|panic)\b',
+                'disappointment': r'\b(disappointed|discouraged|hopeless)\b',
+            }
+            scores = {key: 0.3 + 0.3 * bool(re.search(pattern, evidence)) + random.uniform(-0.1, 0.1)
+                      for key, pattern in terms.items()}
+            return json.dumps(scores)
 
-        else:
-            return "我理解了。"
+        if 'describe your impression' in body:
+            return 'The discussion gives me a lot to think about. I want to hear what other people have experienced.'
+        if 'write' in body or 'return the reply' in body or 'return the comment' in body or 'use this template' in body:
+            if any(term in body for term in ('fact-checking', 'asking for the source', 'logical', 'reasoned', 'constructive')):
+                return random.choice([
+                    'Could you share the original source so we can check the figures together?',
+                    'This deserves attention. What evidence would help us compare the different explanations?',
+                    'Let us check where the claim came from before we draw conclusions.',
+                ])
+            if any(term in body for term in ('empathy', 'ease tensions', 'hopeful', 'friendly, persuasive')):
+                return random.choice([
+                    'I understand why people are worried. Talking through what happened may help.',
+                    'This is difficult. We can listen to one another and look for ways forward.',
+                    'I hear your frustration. What change would help the people most affected?',
+                ])
+            if any(term in body for term in ('angry comment', 'dissatisfied comment', 'confrontational', 'to vent', 'negative comment')):
+                return random.choice([
+                    'This makes me angry. Why does it keep happening?',
+                    'I am disappointed that nobody seems willing to address the problem.',
+                    'I have had enough of this unfairness. When will it end?',
+                    'Seeing this makes me angry. Why is nobody looking into it?',
+                ])
+            if 'conspirat' in body or 'skeptical' in body:
+                return 'Something about that account seems doubtful. I wonder what information we are missing.'
+            if 'worried comment' in body:
+                return 'I am worried about what this might mean for the people involved.'
+            if 'disappointed comment' in body:
+                return 'I am disappointed that so little appears to have changed.'
+            return random.choice([
+                'This issue deserves more thought.',
+                'That makes sense to me. I have been thinking along similar lines.',
+                'I hope things improve.',
+                'This is hard for everyone. We should try to understand each other.',
+            ])
+        return 'I understand.'
+
 
     def _get_fallback_response(self, prompt: str) -> str:
         """Retain compatibility with the earlier fallback interface."""

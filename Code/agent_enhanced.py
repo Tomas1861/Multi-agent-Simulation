@@ -174,7 +174,7 @@ class Agent():
             return self._lightweight_sensory_process(full_obs, sensory_info)
 
         if hasattr(sensory_info, 'action_info') and 'extra_comments' in sensory_info.action_info:
-            full_obs += "\n\n额外评论：" + sensory_info.action_info['extra_comments']
+            full_obs += "\n\nAdditional comments: " + sensory_info.action_info['extra_comments']
 
         sp_prompt = self.get_emotional_sp_prompt(full_obs)
         sensory_info['prompt'] = sp_prompt
@@ -194,9 +194,9 @@ class Agent():
         visible_comments = len(re.findall(r'\[\d+\]', full_obs))
 
         if visible_comments > 0:
-            result = f"我看到关于“{topic}”的讨论，当前{emotion_desc}，先看看大家怎么说。"
+            result = f'I see people discussing "{topic}". I feel {emotion_desc} and want to hear what others think.'
         else:
-            result = f"我看到“{topic}”这件事，当前{emotion_desc}，想继续关注。"
+            result = f'I came across "{topic}". I feel {emotion_desc} and want to follow this discussion.'
 
         sensory_info['prompt'] = '[LIGHTWEIGHT_SENSORY]'
         sensory_info['response'] = result
@@ -206,37 +206,37 @@ class Agent():
     def _extract_topic_snippet(self, full_obs):
         lines = [line.strip() for line in (full_obs or '').splitlines() if line.strip()]
         for line in lines:
-            if ':' in line or '：' in line:
-                content = re.split(r'[:：]', line, maxsplit=1)[1].strip()
+            if ':' in line:
+                content = line.split(':', 1)[1].strip()
             else:
                 content = line
             if content:
                 return content[:20]
-        return '当前内容'
+        return 'the current post'
 
     def get_emotional_sp_prompt(self, view_info):
         """Build a perception prompt that includes the agent's emotional state."""
         emotion_desc = self.get_emotion_description()
 
         prompt = f"""
-请你扮演以下角色:
-[人物特点] {self.profile['description']}
-[人物记忆] {self.memory}
-[人物观点] {self.opinion}
-[当前情绪] {emotion_desc}
-[心理状况详情] 
-- 愤怒程度：{self.emotion_vector['anger']:.1f}/1.0
-- 焦虑程度：{self.emotion_vector['anxiety']:.1f}/1.0
-- 失望程度：{self.emotion_vector['disappointment']:.1f}/1.0
-- 社会信任：{self.emotion_vector['trust']:.1f}/1.0
+Respond in English as the following person:
+[Profile] {self.profile['description']}
+[Memory] {self.memory}
+[Opinion] {self.opinion}
+[Current emotion] {emotion_desc}
+[Emotional state]
+- Anger: {self.emotion_vector['anger']:.1f}/1.0
+- Anxiety: {self.emotion_vector['anxiety']:.1f}/1.0
+- Disappointment: {self.emotion_vector['disappointment']:.1f}/1.0
+- Social trust: {self.emotion_vector['trust']:.1f}/1.0
 
-你正在浏览社交媒体，刚刚看到的内容是: {view_info}
+You are browsing social media and just saw this page: {view_info}
 
-基于你当前的情绪状态和心理状况，请以第一人称输出约40字的浏览印象。
-注意：你的印象应该反映你当前的情绪状态。
+Describe your impression in the first person, in about 40 characters.
+Let your current emotions shape the response.
 
-输出样例：
-这个社会真是让人失望，到处都是虚假和欺骗。看到这些评论，我更加愤怒了，为什么没人站出来说真话？
+Example:
+Society disappoints me. Reading these comments makes me angry. Why will nobody speak up about the deception?
 """
         return prompt
 
@@ -247,29 +247,29 @@ class Agent():
         descriptions = []
 
         if emotions['anger'] > 0.7:
-            descriptions.append("非常愤怒")
+            descriptions.append("very angry")
         elif emotions['anger'] > 0.4:
-            descriptions.append("有些生气")
+            descriptions.append("somewhat angry")
 
         if emotions['anxiety'] > 0.7:
-            descriptions.append("极度焦虑")
+            descriptions.append("extremely anxious")
         elif emotions['anxiety'] > 0.4:
-            descriptions.append("感到不安")
+            descriptions.append("uneasy")
 
         if emotions['disappointment'] > 0.7:
-            descriptions.append("深感失望")
+            descriptions.append("deeply disappointed")
         elif emotions['disappointment'] > 0.4:
-            descriptions.append("略感沮丧")
+            descriptions.append("a little discouraged")
 
         if emotions['trust'] < 0.3:
-            descriptions.append("极度不信任")
+            descriptions.append("deeply distrustful")
         elif emotions['trust'] < 0.5:
-            descriptions.append("缺乏信任")
+            descriptions.append("short on trust")
 
         if not descriptions:
-            return "情绪平稳"
+            return "calm"
 
-        return "、".join(descriptions)
+        return ", ".join(descriptions)
 
     def decision_process(self, full_obs, impression, current_state, decision_info):
         """Choose an action from the agent's impression and emotions, using the decision rules or parsing the model response."""
@@ -301,22 +301,27 @@ class Agent():
             if not numbers:
                 result_lower = result.lower()
                 if current_state == 'MainState':
-                    if '点赞' in result or 'like' in result_lower:
-                        result = '0'
-                    elif '评论' in result or 'comment' in result_lower:
-                        result = '1'
-                    elif '转发' in result or 'repost' in result_lower:
-                        result = '2'
-                    elif '查看更多' in result or 'more' in result_lower:
+                    if 'more' in result_lower:
                         result = '3'
-                    elif '详情' in result or 'detail' in result_lower:
+                    elif 'detail' in result_lower or 'open' in result_lower:
                         result = '4'
-                    elif '离开' in result or 'leave' in result_lower:
+                    elif 'like' in result_lower:
+                        result = '0'
+                    elif 'repost' in result_lower:
+                        result = '2'
+                    elif 'leave' in result_lower:
                         result = '5'
+                    elif 'comment' in result_lower:
+                        result = '1'
                     else:
                         result = '1'
                 else:
-                   result = '0'
+                    if 'reply' in result_lower:
+                        result = '1'
+                    elif 'back' in result_lower or 'return' in result_lower:
+                        result = '2'
+                    else:
+                        result = '0'
 
                 from exception import LLMException
                 e_tmp = LLMException('Agent-Decision-Fail-Action-Code', dp_prompt, result)
@@ -328,6 +333,7 @@ class Agent():
                 elif current_state == 'CommentState' and int(result) > 2:
                     result = '2'
 
+        from mechanism import STATE_CODE_TO_ACTION
         try:
             action = STATE_CODE_TO_ACTION[current_state][result]
         except Exception as e:
@@ -507,7 +513,7 @@ class Agent():
         disappointment = self.emotion_vector['disappointment']
         trust = self.emotion_vector['trust']
         response_drive = max(anger, anxiety, disappointment, 1.0 - trust)
-        has_replies = '回复列表' in full_obs
+        has_replies = 'Replies:' in full_obs
 
         if response_drive >= reply_threshold and random.random() < min(0.85, 0.25 + response_drive * 0.6):
             return 'Reply'
@@ -554,27 +560,27 @@ class Agent():
 
         if current_state == 'MainState':
             prompt = f"""
-    请你扮演以下角色:
-    [人物特点] {self.profile['description']}
-    [当前情绪] {emotion_desc}
-    [心理状况] 愤怒：{self.emotion_vector['anger']:.1f}, 
-               焦虑：{self.emotion_vector['anxiety']:.1f},
-               信任：{self.emotion_vector['trust']:.1f}
+    Respond in English as the following person:
+    [Profile] {self.profile['description']}
+    [Current emotion] {emotion_desc}
+    [Emotional state] Anger: {self.emotion_vector['anger']:.1f},
+               Anxiety: {self.emotion_vector['anxiety']:.1f},
+               Trust: {self.emotion_vector['trust']:.1f}
 
-    你的印象是: {impression}
+    Your impression: {impression}
 
-    基于你当前激动的情绪状态，选择最想做的行动：
-    [0] 点赞（表示认同）
-    [1] 评论（强烈表达你的情绪和观点）
-    [2] 转发（让更多人看到）
-    [3] 查看更多评论
-    [4] 查看某条评论的详情
-    [5] 离开（不想看了）
+    Choose what you most want to do in your current emotional state:
+    [0] Like the post to show agreement
+    [1] Post a comment to express your feelings strongly
+    [2] Repost the post so more people see it
+    [3] Show more comments
+    [4] Open a comment in detail
+    [5] Leave because you have seen enough
 
-    注意：你现在情绪激动，很想表达自己的想法。
+    You feel strongly and want to express your thoughts.
 
-    重要：只输出一个数字（0-5），不要有其他文字。
-    输出："""
+    Return only one digit from 0 to 5.
+    Output:"""
         else:
             from mechanism import get_dp_prompt
             return get_dp_prompt(self, full_obs, impression, current_state)
@@ -587,40 +593,40 @@ class Agent():
 
         if self.emotion_vector['anger'] > 0.7:
             prompt = f"""
-你现在{emotion_desc}（愤怒值：{self.emotion_vector['anger']:.1f}）。
-对于内容：{impression}
+You feel {emotion_desc} (anger: {self.emotion_vector['anger']:.1f}).
+Your impression: {impression}
 
-请用愤怒的语气表达你的不满，可以使用强烈的词汇，约30-40字。
-不要使用脏话，但要表达出强烈的情绪。
+Write an angry comment expressing dissatisfaction in 30 to 40 characters. You may use strong language.
+Express the intensity without profanity.
 """
         elif self.emotion_vector['trust'] < 0.3:
             prompt = f"""
-你{emotion_desc}（信任度仅：{self.emotion_vector['trust']:.1f}）。
-对于内容：{impression}
+You feel {emotion_desc} (trust: {self.emotion_vector['trust']:.1f}).
+Your impression: {impression}
 
-请表达你的质疑和不信任，暗示事情可能不像表面那样，约30-40字。
-可以提出阴谋论或暗示有隐情。
+Write a skeptical comment in 30 to 40 characters. Express distrust and suggest there is more to the story.
+You may hint at a conspiracy or an undisclosed motive.
 """
         elif self.emotion_vector['anxiety'] > 0.6:
             prompt = f"""
-你{emotion_desc}（焦虑值：{self.emotion_vector['anxiety']:.1f}）。
-对于内容：{impression}
+You feel {emotion_desc} (anxiety: {self.emotion_vector['anxiety']:.1f}).
+Your impression: {impression}
 
-请表达你的担忧和恐慌，强调可能的负面后果，约30-40字。
+Write a worried comment in 30 to 40 characters. Express panic and emphasize possible negative consequences.
 """
         elif self.emotion_vector['disappointment'] > 0.6:
             prompt = f"""
-你{emotion_desc}（失望值：{self.emotion_vector['disappointment']:.1f}）。
-对于内容：{impression}
+You feel {emotion_desc} (disappointment: {self.emotion_vector['disappointment']:.1f}).
+Your impression: {impression}
 
-请表达你的失望和无奈，语气消极悲观，约30-40字。
+Write a disappointed comment in 30 to 40 characters. Convey helplessness and pessimism.
 """
         else:
             prompt = f"""
-你当前{emotion_desc}。
-对于内容：{impression}
+You feel {emotion_desc}.
+Your impression: {impression}
 
-请表达你的负面情绪，可以是批评、质疑或不满，约30-40字。
+Write a negative comment in 30 to 40 characters. Express criticism, doubt or dissatisfaction.
 """
 
         return prompt
@@ -720,8 +726,8 @@ class Agent():
 
             self.update_emotion_from_reflection(result_emotion)
 
-            if len(re.findall('\d+', result_socialconf)) > 0:
-                self.social_confidence = min(float(re.findall('\d+', result_socialconf)[0]) / 100.0, 1.0)
+            if len(re.findall(r'\d+', result_socialconf)) > 0:
+                self.social_confidence = min(float(re.findall(r'\d+', result_socialconf)[0]) / 100.0, 1.0)
                 self.emotion_vector['trust'] = self.social_confidence
 
             reflection_info['after_condition'] = {
@@ -750,7 +756,7 @@ class Agent():
         }
 
         topic = self._extract_topic_snippet(impression)
-        self.memory = f"我刚刚浏览了“{topic}”，采取了{action_name}。"
+        self.memory = f'I just read about "{topic}" and chose the action "{action_name}".'
 
         if action_name in {'Like tweet', 'Like comment'}:
             self.social_confidence = min(1.0, self.social_confidence + 0.01)
@@ -777,25 +783,25 @@ class Agent():
     def get_combined_reflection_prompt(self, impression, action_info):
         """Request memory, opinion, confidence and emotion updates in one JSON response."""
         return f"""
-请你扮演以下角色:
-[人物特点] {self.profile['description']}
-[人物记忆] {self.memory}
-[人物观点] {self.opinion}
-[当前社会信心] {self.social_confidence:.3f}
-[当前情绪]
+Respond in English as the following person:
+[Profile] {self.profile['description']}
+[Memory] {self.memory}
+[Opinion] {self.opinion}
+[Current social confidence] {self.social_confidence:.3f}
+[Current emotions]
 - anger: {self.emotion_vector['anger']:.3f}
 - anxiety: {self.emotion_vector['anxiety']:.3f}
 - disappointment: {self.emotion_vector['disappointment']:.3f}
 - trust: {self.emotion_vector['trust']:.3f}
 - positivity: {self.emotion_vector['positivity']:.3f}
 
-你刚刚的印象是: {impression}
-你刚刚执行的动作是: {action_info}
+Your latest impression: {impression}
+Your latest action: {action_info}
 
-请一次性输出新的反思结果，并严格只返回JSON：
+Return your updated reflection as a single JSON object with this structure:
 {{
-  "summary": "不超过80字的新记忆总结",
-  "opinion": "不超过80字的新观点",
+  "summary": "updated memory in up to 80 characters",
+  "opinion": "updated opinion in up to 80 characters",
   "social_confidence": 0.x,
   "emotion": {{
     "anger": 0.x,
@@ -833,21 +839,21 @@ class Agent():
     def get_rp_prompt_multidim_emotion(self, impression, action_info):
         """Build a reflection prompt covering multiple emotional dimensions."""
         prompt = f"""
-请你扮演以下角色:
-[人物特点] {self.profile['description']}
-[当前情绪状态] 
-- 愤怒：{self.emotion_vector['anger']:.1f}
-- 焦虑：{self.emotion_vector['anxiety']:.1f}
-- 失望：{self.emotion_vector['disappointment']:.1f}
-- 信任：{self.emotion_vector['trust']:.1f}
+Respond in English as the following person:
+[Profile] {self.profile['description']}
+[Current emotional state]
+- Anger: {self.emotion_vector['anger']:.1f}
+- Anxiety: {self.emotion_vector['anxiety']:.1f}
+- Disappointment: {self.emotion_vector['disappointment']:.1f}
+- Trust: {self.emotion_vector['trust']:.1f}
 
-你刚刚的印象是: {impression}
-你执行了动作：{action_info}
+Your latest impression: {impression}
+Your action: {action_info}
 
-请评估你执行动作后的情绪变化。输出JSON格式的新情绪值（0-1范围）：
+Rate your emotions after this action. Return updated scores from 0 to 1 in this JSON structure:
 {{"anger": x.x, "anxiety": x.x, "disappointment": x.x}}
 
-只输出JSON，不要其他解释。
+Return JSON only.
 """
         return prompt
 

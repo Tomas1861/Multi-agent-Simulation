@@ -22,19 +22,19 @@ class EmotionAnalyzer:
 
 
         prompt = f"""      
-分析以下内容的情绪特征，返回JSON格式的情绪评分。
+Score the emotional content of the following text. Return the scores as JSON.
 
-内容：{content}
+Text: {content}
 
-请评估以下情绪维度（0-1范围，0表示没有，1表示非常强烈）：
-- anger: 愤怒程度（攻击性、敌意、批判）
-- anxiety: 焦虑程度（担忧、恐慌、不安）
-- disappointment: 失望程度（沮丧、无奈、消极）
-- positivity: 积极/建设性表达程度（理性、安抚、中性建议、积极支持）
-- negativity: 整体负面程度
-- misinformation: 虚假信息可能性（夸大、歪曲、谣言特征）
+Rate each dimension from 0 (absent) to 1 (very strong).
+- anger: aggression, hostility or criticism
+- anxiety: worry, panic or unease
+- disappointment: discouragement, helplessness or pessimism
+- positivity: constructive reasoning, reassurance, neutral advice or support
+- negativity: overall negative sentiment
+- misinformation: likelihood of exaggeration, distortion or rumor
 
-只返回JSON格式，不要其他解释：
+Return JSON only:
 {{"anger": 0.x, "anxiety": 0.x, "disappointment": 0.x, "positivity": 0.x, "negativity": 0.x, "misinformation": 0.x}}
 """
         
@@ -215,18 +215,18 @@ class EmotionAnalyzer:
                 dominant_emotion = emotion
 
         if dominant_emotion == 'anger':
-            intensity = "愤怒" if max_value > 0.7 else "不满"
-            return f"情绪激动，充满{intensity}"
+            intensity = "anger" if max_value > 0.7 else "dissatisfaction"
+            return f"agitated and full of {intensity}"
         elif dominant_emotion == 'anxiety':
-            intensity = "极度焦虑" if max_value > 0.7 else "担忧"
-            return f"感到{intensity}和不安"
+            intensity = "very anxious" if max_value > 0.7 else "worried"
+            return f"{intensity} and uneasy"
         elif dominant_emotion == 'disappointment':
-            intensity = "非常失望" if max_value > 0.7 else "有些沮丧"
-            return f"{intensity}，情绪低落"
+            intensity = "very disappointed" if max_value > 0.7 else "somewhat discouraged"
+            return f"{intensity} and low in spirits"
         elif emotions['trust'] < 0.3:
-            return "对社会充满不信任"
+            return "deeply distrustful of society"
         else:
-            return "情绪相对平稳"
+            return "relatively calm"
     
     def detect_emotional_contagion_chains(self, agents: List, 
                                         interaction_history: List) -> List[Dict]:

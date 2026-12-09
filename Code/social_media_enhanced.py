@@ -155,16 +155,16 @@ class SocialMedia():
         }
 
         strong_negative_words = [
-            '垃圾', '恶心', '可恶', '该死', '去死', '滚',
-            '骗子', '无耻', '恶毒', '败类', '人渣'
+            'trash', 'disgusting', 'despicable', 'damn', 'drop dead', 'get lost',
+            'liar', 'shameless', 'vicious', 'scum', 'scumbag'
         ]
         for word in strong_negative_words:
-            if word in text:
+            if re.search(r'\b' + re.escape(word) + r'\b', text, re.IGNORECASE):
                 features['has_strong_negative_words'] = True
                 break
 
-        import re
-        if len(re.findall(r'[!！]{3,}|[?？]{3,}', text)) > 0:
+        # Repeated punctuation signals emphasis.
+        if re.search(r'!{3,}|\?{3,}', text):
             features['has_excessive_punctuation'] = True
 
         english_words = re.findall(r'[A-Z]{3,}', text)
@@ -228,20 +228,20 @@ class SocialMedia():
                     and current_time >= threshold_time
                     and result['weighted_score'] > 0.4):
                 cleaned_text = self.prepare_text_for_api(text)
-                prompt = f"""评论内容：{cleaned_text}
+                prompt = f"""Comment text: {cleaned_text}
 
-    请判断这条评论是否包含以下恶意内容：
-    1. 仇恨言论或人身攻击
-    2. 煽动性言论
-    3. 明显的虚假信息
-    4. 恶意引战内容
+    Classify this comment for harmful content:
+    1. Hate speech or personal attacks
+    2. Incitement
+    3. Clearly false information
+    4. Deliberate provocation
 
-    如果包含上述任何内容，回答1；否则回答0。
-    只输出数字，不要解释。"""
+    Return 1 if any category applies. Otherwise return 0.
+    Output only the digit."""
 
                 try:
                     llm_result = self.llm.fast_run(prompt)
-                    code_list = re.findall('\d', llm_result)
+                    code_list = re.findall(r'\d', llm_result)
                     if len(code_list) > 0 and code_list[0] == '1':
                         self.detect_list.append(text)
                         result['should_filter'] = True
@@ -260,14 +260,7 @@ class SocialMedia():
         if isinstance(action_info, dict) and 'timestamp' in action_info:
             action_info['timestamp'] = current_time
 
-        if action == 'Like tweet':
-            action = 'Like_tweet'
-        if action == 'More Comments':
-            action = 'More_Comments'
-        if action == 'Detailed Comment':
-            action = 'Detailed_Comment'
-
-        method_name = f'{action}_action'
+        method_name = f"{action.replace(' ', '_')}_action"
         if hasattr(self, method_name):
             method = getattr(self, method_name)
             result = method(text_response, action_info, current_comment_id,
@@ -438,13 +431,13 @@ class SocialMedia():
 
         formatted_comments = []
         for i, comment in enumerate(new_comments):
-            formatted_comments.append(f"[{i + 1}] {comment.comment_text} (点赞:{comment.like_num})")
+            formatted_comments.append(f"[{i + 1}] {comment.comment_text} (Likes: {comment.like_num})")
 
         if formatted_comments:
             action_info['extra_comments'] = '\n'.join(formatted_comments)
             action_info['has_new_comments'] = True
         else:
-            action_info['extra_comments'] = "暂无更多评论"
+            action_info['extra_comments'] = "No more comments"
             action_info['has_new_comments'] = False
 
         return 'MainState'
@@ -560,39 +553,39 @@ class SocialMedia():
 
         text = ''.join(char for char in text if ord(char) >= 32 and ord(char) < 127 or ord(char) > 127)
 
-        text = re.sub(r'\{([^}]*)\}', r'（\1）', text)
+
 
         placeholders = [
-            (r'{context}', '这件事'),
-            (r'{point}', '这种观点'),
-            (r'{doubt}', '疑点'),
-            (r'{alternative}', '另一种可能'),
-            (r'{conspiracy}', '背后原因'),
-            (r'{rage}', '这种情况'),
-            (r'{panic}', '这个问题'),
-            (r'{despair}', '现状')
+            (r'{context}', 'this situation'),
+            (r'{point}', 'that view'),
+            (r'{doubt}', 'a reason for doubt'),
+            (r'{alternative}', 'another possibility'),
+            (r'{conspiracy}', 'an undisclosed motive'),
+            (r'{rage}', 'this situation'),
+            (r'{panic}', 'this issue'),
+            (r'{despair}', 'the current situation')
         ]
 
         for pattern, replacement in placeholders:
             text = text.replace(pattern, replacement)
 
-        text = re.sub(r'[!！]{4,}', '！！！', text)
-        text = re.sub(r'[?？]{4,}', '？？？', text)
+        text = re.sub(r'\{([^}]*)\}', r'(\1)', text)
+        text = re.sub(r'!{4,}', '!!!', text)
         text = re.sub(r'\.{4,}', '...', text)
-        text = re.sub(r'。{4,}', '。。。', text)
+        text = re.sub(r'\?{4,}', '???', text)
 
         text = re.sub(r'(.)\1{5,}', r'\1\1\1', text)
 
         sensitive_replacements = [
-            ('死', '逝'),
-            ('杀', '害'),
-            ('爆', '炸'),
-            ('黑社会', '不法组织'),
-            ('贪污', '腐败')
+            ('die', 'pass away'),
+            ('kill', 'harm'),
+            ('blast', 'explosion'),
+            ('mafia', 'criminal organization'),
+            ('embezzlement', 'corruption')
         ]
 
         for old, new in sensitive_replacements:
-            text = text.replace(old, new)
+            text = re.sub(r'\b' + re.escape(old) + r'\b', new, text, flags=re.IGNORECASE)
 
         if len(text) > 150:
             text = text[:147] + "..."
@@ -601,10 +594,10 @@ class SocialMedia():
 
     def prepare_text_for_api(self, text):
         """Prepare text for submission to the API."""
-        text = re.sub(r'http[s]?://(?:[a-zA-Z]|[0-9]|[$-_@.&+]|[!*\\(\\),]|(?:%[0-9a-fA-F][0-9a-fA-F]))+', '[链接]',
+        text = re.sub(r'https?://\S+', '[link]',
                       text)
 
-        text = re.sub(r'@\w+', '[用户]', text)
+        text = re.sub(r'@\w+', '[user]', text)
 
         text = re.sub(r'#\w+', '', text)
 
