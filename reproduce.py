@@ -123,7 +123,7 @@ def main():
                                save_checkpoint=str(out / "checkpoint.pickle"))
     random.seed(args.seed)
     np.random.seed(args.seed)
-    info = {"backend_requested": args.backend, "inputs": inputs, "config": CONFIG,
+    info = {"implementation_language": "English", "backend_requested": args.backend, "inputs": inputs, "config": CONFIG,
             "environment": environment(), "status": "started"}
     manifest = out / "run_info.json"
     manifest.write_text(json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")

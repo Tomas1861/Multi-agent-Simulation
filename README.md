@@ -2,9 +2,9 @@
 
 **Multi-Agent Simulation of Multidimensional Emotional Contagion under Heterogeneous Negative Information Attacks using Large Language Models**
 
-MAEC-Sim simulates a Chinese-language social media discussion. Ordinary users and four types of attacker browse, comment and reply. Three intervention strategies can respond to the evolving discussion. The dataset produced by a run contains agent trajectories, group emotion snapshots and platform-level counts. The manuscript uses these outputs to compare attack intensity, attacker composition and intervention conditions.
+This English edition of MAEC-Sim simulates a social media discussion. Ordinary users and four types of attacker browse, comment and reply. Three intervention strategies can respond to the evolving discussion. The dataset produced by a run contains agent trajectories, group emotion snapshots and platform-level counts. The manuscript uses these outputs to compare attack intensity, attacker composition and intervention conditions.
 
-Source comments, command-line messages and analysis plot labels are in English. The model receives Chinese-language text. For translations of the action menu, example prompts and output fields, see the [English guide to the simulation text](LANGUAGE_GUIDE.md).
+The study reported in the manuscript used Chinese-language Weibo material and model interactions. This edition uses English throughout the runnable example, including post text, profiles, prompts sent to GLM-4-Air, fallback responses, word lists and response matching. A change of language can change model decisions and numerical trajectories. The historical figures describe the original runs. See the [guide to the English simulation](LANGUAGE_GUIDE.md) for the action codes and scoring rules.
 
 ## Run one simulation
 
@@ -17,9 +17,9 @@ python -m pip install -r requirements.txt
 python reproduce.py --backend mock --seed 42 --degree medium --intervention none --out runs/demo
 ```
 
-On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1`. The example uses locally generated profiles, built-in topic 1 and the rule-based MockLLM. It needs no API key. Choose a new `--out` directory for each run. Add `--analysis` for the JSON analysis report and per-run figures. If you add Chinese text to a figure, set `SIM_CJK_FONT` to a local font that supports those characters.
+On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1`. The example uses locally generated profiles, built-in topic 1 and the rule-based MockLLM. It needs no API key. Choose a new `--out` directory for each run. Add `--analysis` for the JSON analysis report and per-run figures.
 
-For a study-input run, place the two original headerless CSVs in one directory. Set `ZHIPUAI_API_KEY` in the environment and select the API backend explicitly. This example selects the second topic and requests the model identifier documented in Appendix A. An online run requires access to that model through the provider.
+For a run with your own data, place two English-language headerless CSVs in one directory. Supply translated text directly. The loader reads the fields as provided. Set `ZHIPUAI_API_KEY` in the environment and select the API backend explicitly. This example selects the second topic and requests the model identifier documented in Appendix A. An online run requires access to that model through the provider.
 
 ```bash
 python reproduce.py --data-dir data --topic 1 --backend api --model glm-4-air-250414 --seed 42 --degree medium --intervention none --analysis --out runs/medium-none-topic1
@@ -31,8 +31,8 @@ python reproduce.py --data-dir data --topic 1 --backend api --model glm-4-air-25
 | Material | Source and format | How the simulator uses it |
 | --- | --- | --- |
 | User profiles | The original user CSV is available on request as described in Appendix A. Expected file: `user_400.csv`, UTF-8, headerless. Columns 1–6 are an unused field, user ID, display name, follower count, following count and description. Extra columns are ignored. | Takes the first required number of ordinary profiles in file order. Attacker profiles are generated separately. The combined list is shuffled, then assigned agent IDs. |
-| Seed posts | The study reports ten Chinese-language Weibo posts. Expected file: `tweets.csv`, UTF-8, headerless. Columns 1–6 are an unused field, title, short introduction, body, source and publication time. | One post per run, chosen by its zero-based row index. With the ten study posts, the indices are 0–9. Historical topic-by-figure assignments are unavailable in the release. |
-| Built-in inputs | When `--data-dir` is omitted, ordinary user profiles are generated from the existing templates. Two Chinese example posts are embedded in `Code/utils_enhanced.py`, on housing prices (0) and education resources (1). | Runs the same simulator with example inputs. These topics and profiles are distinct from the study inputs. |
+| Seed posts | The study reports ten Chinese-language Weibo posts. Expected file: `tweets.csv`, UTF-8, headerless. Columns 1–6 are an unused field, title, short introduction, body, source and publication time. | One post per run, chosen by its zero-based row index. With the ten study posts, the indices are 0–9. The historical CSVs and their topic-by-figure assignments are unavailable in this release. |
+| Built-in inputs | When `--data-dir` is omitted, ordinary user profiles are generated from the existing templates. Two English example posts are embedded in `Code/utils_enhanced.py`, on housing prices (0) and education resources (1). | Runs the same simulator with example inputs. These topics and profiles are distinct from the study inputs. |
 | Simulated data | Generated by `reproduce.py`. This repository contains the source code and an English guide to the experimental text. The historical CSV inputs, simulation outputs and API response logs are absent from the repository. | Use outputs from the same seed, topic, backend and configuration when comparing a specified experimental factor. |
 
 Inspect or load the generated timeline with standard Python:
