@@ -59,7 +59,7 @@ class EmotionAnalysisModule:
             os.makedirs(self.output_path)
 
     def analyze_emotion_timeline(self, group_stats_history: List[Dict]) -> pd.DataFrame:
-        """分析情绪时间线数据，生成结构化DataFrame"""
+        """Convert the group emotion history into a time-indexed data frame."""
         timeline_data = []
 
         for stats in group_stats_history:
@@ -110,31 +110,31 @@ class EmotionAnalysisModule:
         return df
 
     def plot_emotion_timeline(self, df: pd.DataFrame, save_path: str = None):
-        """绘制情绪时间线图：双子图展示负面情绪演化与信任度/积极情绪变化"""
+        """Plot negative emotions, trust and positivity over time in two panels."""
         plt.figure(figsize=(14, 8))
 
         fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(14, 10), sharex=True)
 
-        ax1.plot(df['timestamp'], df['anger_avg'], label='愤怒平均', color='red', linewidth=2)
-        ax1.plot(df['timestamp'], df['anxiety_avg'], label='焦虑平均', color='orange', linewidth=2)
-        ax1.plot(df['timestamp'], df['disappointment_avg'], label='失望平均', color='brown', linewidth=2)
-        ax1.plot(df['timestamp'], df['negative_ratio'], label='负面比例',
+        ax1.plot(df['timestamp'], df['anger_avg'], label='Mean anger', color='red', linewidth=2)
+        ax1.plot(df['timestamp'], df['anxiety_avg'], label='Mean anxiety', color='orange', linewidth=2)
+        ax1.plot(df['timestamp'], df['disappointment_avg'], label='Mean disappointment', color='brown', linewidth=2)
+        ax1.plot(df['timestamp'], df['negative_ratio'], label='Negative-content ratio',
                  color='black', linewidth=3, linestyle='--')
 
-        ax1.set_ylabel('情绪强度', fontsize=12)
-        ax1.set_title('负面情绪演化时间线', fontsize=14)
+        ax1.set_ylabel('Emotion intensity', fontsize=12)
+        ax1.set_title('Negative emotions over time', fontsize=14)
         ax1.legend(loc='upper left')
         ax1.grid(True, alpha=0.3)
         ax1.set_ylim(0, 1)
 
         self._mark_phases(ax1, df)
 
-        ax2.plot(df['timestamp'], df['trust_avg'], label='信任度平均', color='blue', linewidth=2)
-        ax2.plot(df['timestamp'], df['positivity_avg'], label='积极性平均', color='green', linewidth=2)
+        ax2.plot(df['timestamp'], df['trust_avg'], label='Mean trust', color='blue', linewidth=2)
+        ax2.plot(df['timestamp'], df['positivity_avg'], label='Mean positivity', color='green', linewidth=2)
 
-        ax2.set_xlabel('时间', fontsize=12)
-        ax2.set_ylabel('程度', fontsize=12)
-        ax2.set_title('信任度与积极性变化', fontsize=14)
+        ax2.set_xlabel('Time', fontsize=12)
+        ax2.set_ylabel('Score', fontsize=12)
+        ax2.set_title('Trust and positivity over time', fontsize=14)
         ax2.legend(loc='upper right')
         ax2.grid(True, alpha=0.3)
         ax2.set_ylim(0, 1)
@@ -156,7 +156,7 @@ class EmotionAnalysisModule:
         plt.close()
 
     def _mark_phases(self, ax, df):
-        """在图上标记实验阶段（基线/干预/干预后），用不同颜色背景区分"""
+        """Shade the baseline, intervention and post-intervention periods."""
         phases = df['phase'].unique()
         phase_colors = {'baseline': 'lightgray', 'intervention': 'lightblue',
                         'post-intervention': 'lightgreen'}
@@ -167,7 +167,7 @@ class EmotionAnalysisModule:
                 start = phase_df['timestamp'].min()
                 end = phase_df['timestamp'].max()
                 ax.axvspan(start, end, alpha=0.2, color=phase_colors.get(phase, 'gray'),
-                           label=f'{phase}阶段' if i == 0 else "")
+                           label=f'{phase} phase' if i == 0 else "")
 
     def analyze_emotion_contagion(self, contagion_events: List[Dict]) -> Dict:
         contagion_stats = {
@@ -242,7 +242,7 @@ class EmotionAnalysisModule:
         return contagion_stats
 
     def plot_emotion_heatmap(self, group_stats_history: List[Dict], save_path: str = None):
-        """绘制情绪热力图"""
+        """Plot a heatmap of emotion scores."""
         time_points = []
         emotion_data = {
             'anger': [],
@@ -276,12 +276,12 @@ class EmotionAnalysisModule:
                     xticklabels=time_points[::2],
                     yticklabels=emotion_labels,
                     cmap='RdYlBu_r',
-                    cbar_kws={'label': '情绪强度'},
+                    cbar_kws={'label': 'Emotion intensity'},
                     vmin=0, vmax=1)
 
-        plt.title('群体情绪演化热力图', fontsize=14)
-        plt.xlabel('时间', fontsize=12)
-        plt.ylabel('情绪维度', fontsize=12)
+        plt.title('Group emotions over time', fontsize=14)
+        plt.xlabel('Time', fontsize=12)
+        plt.ylabel('Emotion dimension', fontsize=12)
 
         if save_path:
             plt.savefig(save_path, dpi=300, bbox_inches='tight')
@@ -292,14 +292,14 @@ class EmotionAnalysisModule:
 
 
 class BehaviorAnalysisModule:
-    """行为模式分析模块：识别情绪驱动的行为规律与负面行为传播路径"""
+    """Analyze behavior by emotional state and describe the spread of negative behavior."""
 
     def __init__(self, config):
         self.config = config
         self.output_path = config['data_path']['analysis_output']
 
     def analyze_behavior_patterns(self, behavior_patterns: Dict) -> pd.DataFrame:
-        """分析行为模式， 核心逻辑：将{情绪状态_行为: 次数}的原始数据，转换为情绪-行为矩阵，用于后续热力图或堆叠条形图可视化"""
+        """Reshape counts keyed by emotional state and action into a matrix for plotting."""
         emotion_behavior_matrix = defaultdict(lambda: defaultdict(int))
 
         for pattern_key, count in behavior_patterns.items():
@@ -311,16 +311,16 @@ class BehaviorAnalysisModule:
         return df
 
     def plot_behavior_patterns(self, df: pd.DataFrame, save_path: str = None):
-        """绘制情绪状态-行为堆叠条形图，直观展示不同情绪下的行为分布"""
+        """Plot action counts by emotional state as stacked bars."""
         plt.figure(figsize=(12, 8))
 
         ax = df.T.plot(kind='bar', stacked=True, figsize=(12, 8))
 
-        plt.title('不同情绪状态下的行为模式分布', fontsize=14)
-        plt.xlabel('情绪状态', fontsize=12)
-        plt.ylabel('行为次数', fontsize=12)
+        plt.title('Actions by emotional state', fontsize=14)
+        plt.xlabel('Emotional state', fontsize=12)
+        plt.ylabel('Action count', fontsize=12)
         plt.xticks(rotation=45)
-        plt.legend(title='行为类型', bbox_to_anchor=(1.05, 1), loc='upper left')
+        plt.legend(title='Action type', bbox_to_anchor=(1.05, 1), loc='upper left')
 
         plt.tight_layout()
 
@@ -332,7 +332,7 @@ class BehaviorAnalysisModule:
         plt.close()
 
     def analyze_negative_behavior_spread(self, trajectories: List[Dict]) -> Dict:
-        """分析负面行为的传播"""
+        """Analyze how negative behavior spreads."""
         negative_behavior_timeline = []
         agents_turned_negative = set()
 
@@ -365,14 +365,14 @@ class BehaviorAnalysisModule:
 
 
 class NetworkAnalysisModule:
-    """社交网络分析模块：基于图论分析代理互动网络结构与关键节点"""
+    """Analyze the structure of the interaction network and identify prominent nodes."""
 
     def __init__(self, config):
         self.config = config
         self.output_path = config['data_path']['analysis_output']
 
     def analyze_interaction_network(self, interaction_network: Dict[int, List[int]]) -> Tuple[Dict, nx.DiGraph]:
-        """分析互动网络结构，计算网络指标并识别关键节点"""
+        """Calculate interaction-network metrics and identify prominent nodes."""
         G = nx.DiGraph()
 
         for source, targets in interaction_network.items():
@@ -422,7 +422,7 @@ class NetworkAnalysisModule:
 
     def plot_interaction_network(self, G: nx.Graph, agent_emotions: Dict = None,
                                  save_path: str = None):
-        """绘制互动网络图"""
+        """Draw the interaction network."""
         plt.figure(figsize=(12, 10))
 
         ax = plt.gca()
@@ -458,14 +458,14 @@ class NetworkAnalysisModule:
                                alpha=0.5, edge_color='gray', ax=ax)
         nx.draw_networkx_labels(G, pos, font_size=8, ax=ax)
 
-        plt.title('代理互动网络图', fontsize=14)
+        plt.title('Agent interaction network', fontsize=14)
         plt.axis('off')
 
         if agent_emotions and len(node_colors) > 0 and any(c != 0.5 for c in node_colors):
             sm = plt.cm.ScalarMappable(cmap='RdYlBu_r',
                                        norm=plt.Normalize(vmin=0, vmax=1))
             sm.set_array([])
-            plt.colorbar(sm, label='负面情绪强度', ax=ax)
+            plt.colorbar(sm, label='Negative emotion intensity', ax=ax)
 
         if save_path:
             plt.savefig(save_path, dpi=300, bbox_inches='tight')
@@ -476,14 +476,14 @@ class NetworkAnalysisModule:
 
 
 class InterventionAnalysisModule:
-    """干预效果分析模块：量化评估干预策略对负面情绪的抑制效果"""
+    """Quantify changes in negative emotions associated with intervention."""
 
     def __init__(self, config):
         self.config = config
         self.output_path = config['data_path']['analysis_output']
 
     def analyze_intervention_effectiveness(self, summary_data: Dict) -> Dict:
-        """正确分析干预效果，计算综合效果得分"""
+        """Calculate intervention effectiveness from the simulation summary."""
         intervention_effect = summary_data.get('intervention_effect')
 
         if not intervention_effect:
@@ -536,7 +536,7 @@ class InterventionAnalysisModule:
         return analysis
 
     def compare_phases(self, group_stats_history: List[Dict]) -> pd.DataFrame:
-        """比较不同阶段的指标"""
+        """Compare metrics across experimental phases."""
         phase_stats = defaultdict(lambda: {
             'anger': [], 'anxiety': [], 'disappointment': [],
             'trust': [], 'negative_ratio': []
@@ -571,9 +571,9 @@ class InterventionAnalysisModule:
 
     def plot_intervention_comparison(self, comparison_df: pd.DataFrame,
                                      save_path: str = None):
-        """绘制干预前后对比图"""
+        """Plot the comparison of intervention phases."""
         metrics = ['anger', 'anxiety', 'disappointment', 'trust', 'negative_ratio']
-        metric_labels = ['愤怒', '焦虑', '失望', '信任度', '负面评论比例']
+        metric_labels = ['Anger', 'Anxiety', 'Disappointment', 'Trust', 'Negative-content ratio']
 
         fig, axes = plt.subplots(2, 3, figsize=(15, 10))
         axes = axes.flatten()
@@ -595,15 +595,15 @@ class InterventionAnalysisModule:
 
             ax.set_xticks(x)
             ax.set_xticklabels(phases)
-            ax.set_ylabel('平均值')
-            ax.set_title(f'{label}的阶段对比')
+            ax.set_ylabel('Mean')
+            ax.set_title(f'{label} by phase')
             ax.set_ylim(0, 1)
             ax.grid(True, alpha=0.3)
 
         if len(metrics) < len(axes):
             axes[-1].set_visible(False)
 
-        plt.suptitle('干预效果对比分析', fontsize=16)
+        plt.suptitle('Intervention outcomes by phase', fontsize=16)
         plt.tight_layout()
 
         if save_path:
@@ -615,7 +615,7 @@ class InterventionAnalysisModule:
 
 
 class SimulationAnalyzer:
-    """综合分析器：整合多维度分析，生成完整模拟结果报告"""
+    """Combine the component analyses into a simulation report."""
 
     def __init__(self, config):
         self.config = config
@@ -625,10 +625,10 @@ class SimulationAnalyzer:
         self.intervention_analyzer = InterventionAnalysisModule(config)
 
     def analyze_simulation_results(self, simulation_data: Dict):
-        """执行完整的模拟结果分析"""
-        print("开始分析模拟结果...")
+        """Run all analyses for one simulation."""
+        print('Analyzing simulation results...')
 
-        print("1. 分析情绪演化...")
+        print('1. Analyzing emotion trajectories...')
         emotion_df = self.emotion_analyzer.analyze_emotion_timeline(
             simulation_data.get('group_stats_history', []))
 
@@ -640,13 +640,13 @@ class SimulationAnalyzer:
         contagion_stats = self.emotion_analyzer.analyze_emotion_contagion(
             simulation_data.get('emotion_contagion_events', []))
 
-        print("2. 分析行为模式...")
+        print('2. Analyzing behavioral patterns...')
         behavior_df = self.behavior_analyzer.analyze_behavior_patterns(
             simulation_data.get('behavior_patterns', {}))
         if not behavior_df.empty:
             self.behavior_analyzer.plot_behavior_patterns(behavior_df)
 
-        print("3. 分析互动网络...")
+        print('3. Analyzing the interaction network...')
         network_stats, G = self.network_analyzer.analyze_interaction_network(
             simulation_data.get('interaction_network', {}))
 
@@ -659,7 +659,7 @@ class SimulationAnalyzer:
         if G.number_of_nodes() > 0:
             self.network_analyzer.plot_interaction_network(G, agent_emotions)
 
-        print("4. 分析干预效果...")
+        print('4. Analyzing intervention outcomes...')
         intervention_analysis = {}
         comparison_df = None
 
@@ -672,7 +672,7 @@ class SimulationAnalyzer:
                 if not comparison_df.empty:
                     self.intervention_analyzer.plot_intervention_comparison(comparison_df)
 
-        print("5. 生成分析报告...")
+        print('5. Generating the analysis report...')
 
         emotion_stats_dict = {}
         if not emotion_df.empty:
@@ -701,12 +701,12 @@ class SimulationAnalyzer:
         with open(report_path, 'w', encoding='utf-8') as f:
             json.dump(report, f, ensure_ascii=False, indent=2, cls=NumpyJSONEncoder)
 
-        print(f"分析完成！结果保存在：{self.config['data_path']['analysis_output']}")
+        print(f"Analysis saved to: {self.config['data_path']['analysis_output']}")
 
         return report
 
     def generate_analysis_report(self, analysis_results: Dict) -> Dict:
-        """生成综合分析报告"""
+        """Assemble the analysis report."""
         report = {
             'timestamp': datetime.now().isoformat(),
             'summary': {
@@ -729,22 +729,22 @@ class SimulationAnalyzer:
 
 
     def _generate_recommendations(self, analysis_results: Dict) -> List[str]:
-        """基于分析结果生成建议"""
+        """Generate recommendations from the observed metrics."""
         recommendations = []
 
         if analysis_results['emotion_stats'].get('anger', {}).get('max', 0) > 0.7:
-            recommendations.append("检测到高愤怒峰值，建议增强情绪安抚干预")
+            recommendations.append('Peak anger is high. Consider strengthening emotional soothing.')
 
         if analysis_results['contagion_stats']['avg_contagion_strength'] > 0.3:
-            recommendations.append("情绪传染强度较高，建议增加理性引导内容")
+            recommendations.append('Contagion strength is high. Consider adding rational guidance.')
 
         if analysis_results['network_stats']['density'] > 0.3:
-            recommendations.append("互动网络密集，可考虑针对关键节点进行干预")
+            recommendations.append('The interaction network is dense. Consider interventions aimed at highly connected nodes.')
 
         intervention_score = analysis_results.get('intervention_analysis', {}).get('effectiveness_score', 0)
         if intervention_score < 0:
-            recommendations.append("干预反而加剧了负面情绪，建议重新设计干预策略")
+            recommendations.append('Negative emotions increased during the comparison. Review the intervention strategy.')
         elif intervention_score < 0.5:
-            recommendations.append("干预效果有限，建议调整干预策略或增加干预强度")
+            recommendations.append('The observed effect is limited. Consider adjusting the strategy or intervention intensity.')
 
         return recommendations

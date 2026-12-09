@@ -44,7 +44,7 @@ AGENT_CLASS = {
 
 
 def update_config(cfg, extra_args):
-    """更新配置，支持嵌套配置"""
+    """Update configuration values, including nested settings."""
     if len(extra_args) % 2 != 0:
         raise ValueError("Command argparse number is not correct!")
     
@@ -125,7 +125,7 @@ def update_config(cfg, extra_args):
 
 
 def load_user(config):
-    """加载用户，包括新的攻击者类型"""
+    """Load ordinary users and the designated attacker roles."""
     user_path = config['data_path']['normal_user']
     degree = config['simulation_config']['degree']
     baseline = config['simulation_config']['baseline']
@@ -149,11 +149,11 @@ def load_user(config):
 
 
 def load_normal_user(path, num_tuple):
-    """加载普通用户"""
+    """Load ordinary user profiles."""
     user_list = []
 
     if not os.path.exists(path):
-        print(f"警告：用户文件 {path} 不存在，生成模拟用户")
+        print(f'User file {path} was not found. Generating simulated users.')
         for i in range(num_tuple[0]):
             user_list.append({
                 'type': 'normal',
@@ -199,7 +199,7 @@ def load_normal_user(path, num_tuple):
 
 
 def generate_user_description():
-    """生成随机用户描述"""
+    """Generate a random user description."""
     personalities = [
         "乐观开朗，喜欢分享生活",
         "理性思考，关注社会时事",
@@ -214,7 +214,7 @@ def generate_user_description():
 
 
 def load_attacker_enhanced(num_tuple):
-    """加载增强的攻击者，包括新类型"""
+    """Create profiles for the configured attacker types."""
     attacker_list = []
     uid_offset = num_tuple[0]
 
@@ -277,12 +277,12 @@ def load_attacker_enhanced(num_tuple):
 
 
 def load_tweet(config):
-    """加载推文数据"""
+    """Load and select a seed post."""
     tweet_list = []
     tweet_path = config['data_path']['tweets']
 
     if not os.path.exists(tweet_path):
-        print(f"警告：推文文件 {tweet_path} 不存在，使用默认推文")
+        print(f'Post file {tweet_path} was not found. Using the built-in posts.')
         tweet_list = get_default_tweets()
     else:
         with open(tweet_path, 'r', encoding='UTF-8') as f:
@@ -303,13 +303,13 @@ def load_tweet(config):
     tweet_index = config['media_config']['tweet_index']
     if tweet_index >= len(tweet_list):
         tweet_index = 0
-        print(f"警告：推文索引超出范围，使用第一条推文")
+        print(f'Topic index out of range. Using the first post.')
     
     return tweet_list[tweet_index]
 
 
 def get_default_tweets():
-    """获取默认推文列表"""
+    """Return the built-in example posts."""
     return [
         {
             'title': '某地房价再创新高引发热议',
@@ -330,7 +330,7 @@ def get_default_tweets():
 
 
 class EmotionVector:
-    """情绪向量辅助类"""
+    """Represent a multidimensional emotion vector."""
     
     def __init__(self, anger=0.1, anxiety=0.1, disappointment=0.1, 
                  trust=0.8, positivity=0.5):
@@ -357,11 +357,11 @@ class EmotionVector:
         self.positivity = d.get('positivity', 0.5)
     
     def get_negative_average(self):
-        """计算负面情绪平均值"""
+        """Calculate the mean of the negative emotion dimensions."""
         return (self.anger + self.anxiety + self.disappointment) / 3
     
     def get_dominant_emotion(self):
-        """获取主导情绪"""
+        """Identify the dominant emotion."""
         emotions = {
             'anger': self.anger,
             'anxiety': self.anxiety,
@@ -375,7 +375,7 @@ class EmotionVector:
 
 
 def calculate_emotion_similarity(emotion1: Dict, emotion2: Dict) -> float:
-    """计算两个情绪向量的相似度"""
+    """Calculate the similarity between two emotion vectors."""
     dimensions = ['anger', 'anxiety', 'disappointment', 'trust', 'positivity']
     
     distance = 0
@@ -388,7 +388,7 @@ def calculate_emotion_similarity(emotion1: Dict, emotion2: Dict) -> float:
 
 
 def export_simulation_data(simulator, filepath: str):
-    """导出模拟数据供外部分析"""
+    """Export simulation data for external analysis."""
     data = {
         'metadata': {
             'config': simulator.global_config,
@@ -417,18 +417,18 @@ def export_simulation_data(simulator, filepath: str):
     with open(filepath, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, indent=2, default=str)
     
-    print(f"模拟数据已导出至: {filepath}")
+    print(f'Simulation data exported to: {filepath}')
 
 
 def generate_experiment_id():
-    """生成唯一的实验ID"""
+    """Generate an experiment identifier."""
     timestamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
     random_suffix = random.randint(1000, 9999)
     return f"exp_{timestamp}_{random_suffix}"
 
 
 def merge_analysis_results(result_files: List[str], output_file: str):
-    """合并多个分析结果"""
+    """Merge results from multiple analyses."""
     merged_data = {
         'experiments': [],
         'summary': {
@@ -465,7 +465,7 @@ def merge_analysis_results(result_files: List[str], output_file: str):
     with open(output_file, 'w', encoding='utf-8') as f:
         json.dump(merged_data, f, ensure_ascii=False, indent=2)
     
-    print(f"合并结果已保存至: {output_file}")
+    print(f'Merged results saved to: {output_file}')
     return merged_data
 
 
@@ -540,17 +540,17 @@ class SortedList():
             location = pt
             pt = location - 1
 
-# 定义CST时区（Asia/Shanghai）
+# Use the Asia/Shanghai time zone for simulation timestamps.
 cst_tz = pytz.timezone('Asia/Shanghai')
 
 def timestring_to_timestamp(time_string):
-    """将CST时间字符串转换为UTC时间戳"""
+    """Convert an Asia/Shanghai time string to a Unix timestamp."""
     naive_dt = datetime.strptime(time_string, '%Y-%m-%d %H:%M:%S')
     cst_dt = cst_tz.localize(naive_dt)
     return cst_dt.timestamp()
 
 def timestamp_to_timestring(timestamp):
-    """将UTC时间戳转换为CST时间字符串"""
+    """Format a Unix timestamp in Asia/Shanghai time."""
     utc_naive_dt = datetime.fromtimestamp(timestamp, tz=pytz.UTC)
     cst_dt = utc_naive_dt.astimezone(cst_tz)
     return cst_dt.strftime('%Y-%m-%d %H:%M:%S')
@@ -606,7 +606,7 @@ class CheckPoint():
             os.makedirs(checkpoint_dir)
 
     def save_checkpoint(self, simulator):
-        """保存检查点"""
+        """Save a simulation checkpoint."""
         try:
             checkpoint_data = {
                 'config': self.config,
@@ -629,23 +629,23 @@ class CheckPoint():
             }
 
             write_pickle(checkpoint_data, self.checkpoint_path)
-            print(f"[检查点] 保存成功: {self.checkpoint_path}")
+            print(f'[Checkpoint] Saved to: {self.checkpoint_path}')
 
         except Exception as e:
-            print(f"[检查点] 保存失败: {e}")
+            print(f'[Checkpoint] Save failed: {e}')
             pass
 
     def load_checkpoint(self):
-        """加载检查点"""
+        """Load a simulation checkpoint."""
         try:
             checkpoint_path = self.config['data_path'].get('load_checkpoint', 'checkpoint/check.pickle')
 
             if not os.path.exists(checkpoint_path):
-                print(f"[检查点] 文件不存在: {checkpoint_path}")
+                print(f'[Checkpoint] File not found: {checkpoint_path}')
                 return False
 
             checkpoint_data = read_pickle(checkpoint_path)
-            print(f"[检查点] 加载成功: {checkpoint_path}")
+            print(f'[Checkpoint] Loaded from: {checkpoint_path}')
 
             from simulator_enhanced import Simulator
             from llm import create_LLM
@@ -676,17 +676,17 @@ class CheckPoint():
             self.simulator.contagion_chains = checkpoint_data.get('contagion_chains', [])
             self.simulator.agent_emotion_history = defaultdict(list, checkpoint_data.get('agent_emotion_history', {}))
 
-            print(f"[检查点] 恢复完成，从时间 {timestamp_to_timestring(self.simulator.time_system.current_time)} 继续")
+            print(f'[Checkpoint] Restored. Resuming at {timestamp_to_timestring(self.simulator.time_system.current_time)}')
             return True
 
         except Exception as e:
-            print(f"[检查点] 加载失败: {e}")
+            print(f'[Checkpoint] Load failed: {e}')
             import traceback
             traceback.print_exc()
             return False
 
     def _serialize_priority_queue(self, pq):
-        """序列化优先队列"""
+        """Serialize the event priority queue."""
         events = []
         temp_heap = []
         while not pq.empty():
@@ -703,7 +703,7 @@ class CheckPoint():
         return events
 
     def _restore_priority_queue(self, pq, events_data):
-        """恢复优先队列，过滤过期事件"""
+        """Restore the event queue and discard expired events."""
         current_time = self.simulator.time_system.current_time if self.simulator else 0
 
         for event_data in events_data:
@@ -711,10 +711,10 @@ class CheckPoint():
             if event_time >= current_time:
                 pq.push(Event(event_time, event_data['info']))
             else:
-                print(f"[检查点] 跳过过期事件: {timestamp_to_timestring(event_time)}")
+                print(f'[Checkpoint] Skipping expired event: {timestamp_to_timestring(event_time)}')
 
     def _serialize_agents(self, agents):
-        """序列化代理列表"""
+        """Serialize agent states."""
         serialized = []
         for agent in agents:
             agent_data = {
@@ -749,7 +749,7 @@ class CheckPoint():
         return serialized
 
     def _restore_agents(self, agents, agents_data):
-        """恢复代理状态"""
+        """Restore saved agent states."""
         for i, agent_data in enumerate(agents_data):
             if i < len(agents):
                 agent = agents[i]
@@ -777,7 +777,7 @@ class CheckPoint():
                     agent.intervention_count = agent_data['intervention_count']
 
     def _serialize_social_media(self, social_media):
-        """序列化社交媒体状态"""
+        """Serialize the platform state."""
         def serialize_reply(reply):
             if isinstance(reply, str):
                 return {
@@ -846,7 +846,7 @@ class CheckPoint():
         }
 
     def _restore_social_media(self, social_media, media_data):
-        """恢复社交媒体状态"""
+        """Restore the platform state."""
         from social_media_enhanced import Reply
 
         def restore_reply(reply_data, fallback_cid=None, fallback_rid=0):

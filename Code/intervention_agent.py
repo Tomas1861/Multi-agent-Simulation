@@ -8,35 +8,35 @@ from utils_enhanced import timestring_to_timestamp
 
 
 class EmojiEmbedding:
-    """表情符号情绪嵌入系统：将表情符号和标点符号映射为情绪向量"""
+    """Map emoji and punctuation to emotional features."""
 
     def __init__(self):
         self.emoji_vectors = {
-            # 愤怒相关
+            # Anger-related symbols.
             '😠': np.array([0.9, 0.3, 0.2, 0.1, 0.1]),
             '😡': np.array([1.0, 0.2, 0.3, 0.0, 0.0]),
             '🤬': np.array([1.0, 0.4, 0.3, 0.0, 0.0]),
             '💢': np.array([0.8, 0.5, 0.2, 0.1, 0.1]),
 
-            # 焦虑相关
+            # Anxiety-related symbols.
             '😰': np.array([0.2, 0.9, 0.3, 0.2, 0.1]),
             '😨': np.array([0.3, 1.0, 0.2, 0.1, 0.0]),
             '😱': np.array([0.4, 0.9, 0.3, 0.1, 0.0]),
             '😖': np.array([0.3, 0.8, 0.5, 0.2, 0.1]),
 
-            # 失望相关
+            # Disappointment-related symbols.
             '😔': np.array([0.1, 0.3, 0.9, 0.3, 0.2]),
             '😞': np.array([0.2, 0.2, 1.0, 0.2, 0.1]),
             '😟': np.array([0.2, 0.5, 0.8, 0.3, 0.2]),
             '💔': np.array([0.3, 0.3, 0.9, 0.1, 0.0]),
 
-            # 积极相关
+            # Positive symbols.
             '😊': np.array([0.0, 0.0, 0.0, 0.9, 1.0]),
             '😄': np.array([0.0, 0.0, 0.0, 0.8, 0.9]),
             '❤️': np.array([0.0, 0.0, 0.0, 1.0, 0.9]),
             '👍': np.array([0.0, 0.0, 0.0, 0.8, 0.8]),
 
-            # 中性
+            # Neutral symbols.
             '😐': np.array([0.3, 0.3, 0.3, 0.5, 0.5]),
             '🤔': np.array([0.2, 0.4, 0.2, 0.6, 0.6])
         }
@@ -53,7 +53,7 @@ class EmojiEmbedding:
         }
 
     def extract_emotion_from_emojis(self, text):
-        """从文本中提取表情符号的情绪向量并归一化"""
+        """Extract and normalize the emoji emotion vector for a text."""
         emotion_vector = np.array([0.0, 0.0, 0.0, 0.5, 0.5])
         emoji_count = 0
 
@@ -70,7 +70,7 @@ class EmojiEmbedding:
         return emotion_vector
 
     def get_punctuation_intensity(self, text):
-        """获取标点符号表达的情绪强度"""
+        """Estimate emotional intensity from punctuation."""
         max_intensity = 0.0
 
         for pattern, intensity in self.punctuation_intensity.items():
@@ -81,7 +81,7 @@ class EmojiEmbedding:
 
 
 class SemanticEmotionAnalyzer:
-    """基于语义的情绪分析器：结合词向量、表情符号和标点符号分析文本情绪"""
+    """Analyze emotion using word vectors, emoji and punctuation."""
 
     def __init__(self, llm):
         self.llm = llm
@@ -96,7 +96,7 @@ class SemanticEmotionAnalyzer:
         }
 
         self.word_vectors = {
-            # 愤怒相关词汇
+            # Words associated with anger.
             '愤怒': np.array([0.9, 0.2, 0.2, 0.1, 0.1]),
             '生气': np.array([0.8, 0.2, 0.2, 0.2, 0.2]),
             '恼火': np.array([0.7, 0.3, 0.2, 0.2, 0.2]),
@@ -104,21 +104,21 @@ class SemanticEmotionAnalyzer:
             '气死': np.array([0.9, 0.4, 0.3, 0.1, 0.0]),
             '可恶': np.array([0.8, 0.2, 0.4, 0.1, 0.1]),
 
-            # 焦虑相关词汇
+            # Words associated with anxiety.
             '焦虑': np.array([0.2, 0.9, 0.3, 0.2, 0.1]),
             '担心': np.array([0.1, 0.8, 0.3, 0.3, 0.2]),
             '害怕': np.array([0.3, 0.9, 0.2, 0.1, 0.1]),
             '恐慌': np.array([0.4, 1.0, 0.3, 0.0, 0.0]),
             '不安': np.array([0.2, 0.7, 0.4, 0.3, 0.2]),
 
-            # 失望相关词汇
+            # Words associated with disappointment.
             '失望': np.array([0.2, 0.2, 0.9, 0.2, 0.1]),
             '沮丧': np.array([0.2, 0.3, 0.8, 0.2, 0.2]),
             '绝望': np.array([0.3, 0.4, 1.0, 0.0, 0.0]),
             '无奈': np.array([0.1, 0.3, 0.7, 0.3, 0.2]),
             '糟糕': np.array([0.3, 0.4, 0.6, 0.2, 0.1]),
 
-            # 积极词汇
+            # Positive words.
             '开心': np.array([0.0, 0.0, 0.0, 0.8, 0.9]),
             '快乐': np.array([0.0, 0.0, 0.0, 0.7, 1.0]),
             '希望': np.array([0.0, 0.1, 0.0, 0.8, 0.8]),
@@ -127,7 +127,7 @@ class SemanticEmotionAnalyzer:
         }
 
     def analyze_text_emotion(self, text):
-        """综合词向量、表情符号和标点符号分析文本情绪"""
+        """Combine word, emoji and punctuation features to score a text."""
         word_emotion = self._analyze_with_word_vectors(text)
 
         emoji_emotion = self.emoji_embedding.extract_emotion_from_emojis(text)
@@ -152,7 +152,7 @@ class SemanticEmotionAnalyzer:
         }
 
     def _analyze_with_word_vectors(self, text):
-        """使用词向量分析文本"""
+        """Analyze text using word vectors."""
         emotion_vector = np.array([0.1, 0.1, 0.1, 0.5, 0.5])
         word_count = 0
 
@@ -168,7 +168,7 @@ class SemanticEmotionAnalyzer:
         return emotion_vector
 
     def calculate_similarity(self, vec1, vec2):
-        """计算两个向量的余弦相似度"""
+        """Calculate the cosine similarity between two vectors."""
         dot_product = np.dot(vec1, vec2)
         norm1 = np.linalg.norm(vec1)
         norm2 = np.linalg.norm(vec2)
@@ -179,7 +179,7 @@ class SemanticEmotionAnalyzer:
         return dot_product / (norm1 * norm2)
 
     def analyze(self, context):
-        """分析文本情绪并返回标准化分数（0-1）"""
+        """Return normalized text emotion scores in the interval [0, 1]."""
         emotion_scores = {
             'anger': 0.0,
             'anxiety': 0.0,
@@ -208,9 +208,7 @@ class SemanticEmotionAnalyzer:
         return emotion_scores
 
 class InterventionAgent(Agent):
-    """
-    干预代理：通过语义情绪分析检测负面趋势，采用多样化策略生成干预内容，缓解社交平台负面情绪
-    """
+    """Detect negative trends and generate intervention content using the selected strategy."""
 
     def __init__(self, config, aid, feature, llm):
         intervention_type = feature.get('intervention_type', 'rumor_refutation')
@@ -284,7 +282,7 @@ class InterventionAgent(Agent):
         self.used_strategies = []
 
     def should_intervene(self, social_media_state, current_time):
-        """判断是否需要干预：基于情绪强度、趋势和冷却时间"""
+        """Decide whether to intervene based on intensity, trends and the cooldown."""
         emotion_trend = self._calculate_emotion_trend(social_media_state, window_size=5)
         dominant_emotion, intensity = self._get_dominant_emotion(social_media_state)
 
@@ -318,7 +316,7 @@ class InterventionAgent(Agent):
 
 
     def _get_dominant_emotion(self, social_media_state):
-        """分析社交媒体状态，返回主导情绪及其强度"""
+        """Return the dominant emotion and its intensity in the current discussion."""
         if not social_media_state:
             return 'neutral', 0.0
 
@@ -357,7 +355,7 @@ class InterventionAgent(Agent):
         return dominant_emotion, emotion_scores[dominant_emotion]
 
     def _calculate_emotion_trend(self, social_media_state, window_size=5):
-        """计算情绪变化趋势（最近window_size步的情绪变化率）"""
+        """Estimate the rate of emotional change over the latest window_size steps."""
         if not hasattr(self, 'emotion_history'):
             self.emotion_history = []
             return 0.0
@@ -385,7 +383,7 @@ class InterventionAgent(Agent):
         return sum(changes) / len(changes) if changes else 0.0
 
     def _detect_misinformation_risk(self, social_media_state):
-        """检测虚假信息风险（增强版）"""
+        """Detect signals of potentially misleading information."""
         recent_comments = social_media_state.get('recent_comments', [])
         if not recent_comments:
             return social_media_state.get('negative_comment_ratio', 0) > self.misinformation_threshold
@@ -399,7 +397,7 @@ class InterventionAgent(Agent):
 
 
     def _detect_high_emotion(self, social_media_state):
-        """检测高情绪状态（增强版）"""
+        """Detect high emotional intensity."""
         emotion_scores_list = social_media_state.get('emotion_scores', [])
         if not emotion_scores_list:
             avg_anger = 0
@@ -410,13 +408,13 @@ class InterventionAgent(Agent):
         return avg_anger > 0.3 or social_media_state.get('high_intensity', False)
 
     def _detect_irrational_discussion(self, social_media_state):
-        """检测非理性讨论"""
+        """Detect signs of unreasoned discussion."""
         negative_ratio = social_media_state.get('negative_comment_ratio', 0)
         avg_negative_emotion = social_media_state.get('avg_negative_emotion', 0)
         return negative_ratio > 0.3 or (negative_ratio > 0.2 and avg_negative_emotion > 0.4)
 
     def get_next_execute_time(self, current_time, social_media, simulation):
-        """干预代理的执行时间策略"""
+        """Schedule the next intervention-agent action."""
         if not self.active and not self.force_intervene and self.pending_intervention_count <= 0:
             return None
 
@@ -438,7 +436,7 @@ class InterventionAgent(Agent):
             return None
 
     def _record_lightweight_observation(self, full_obs, action_info, current_time):
-        """不触发干预时，仅记录轻量观察结果，避免进入父类重反思链。"""
+        """Record a lightweight observation when intervention is unnecessary, bypassing the full reflection routine."""
         observed_comments = len(re.findall(r'\[\d+\]', full_obs or ''))
         observation = {
             'timestamp': current_time,
@@ -452,7 +450,7 @@ class InterventionAgent(Agent):
             self.intervention_history = self.intervention_history[-100:]
 
     def take_action(self, full_obs, current_state, agent_action_info):
-        """干预代理的行动逻辑（增强版）：感知→决策→干预"""
+        """Observe the discussion, select a response and intervene when appropriate."""
         if not self.active and not self.force_intervene and self.pending_intervention_count <= 0:
             return 'NoAction', '', {}
 
@@ -510,7 +508,7 @@ class InterventionAgent(Agent):
             agent_action_info['intervention_content'] = intervention_comment
 
             print(
-                f"[增强干预-Comment] {self.name} at sim_time={current_time} strategy={strategy} content_len={len(intervention_comment)}")
+                f'[Intervention comment] {self.name} at sim_time={current_time} strategy={strategy} content_len={len(intervention_comment)}')
 
             action_info = get_action_info('Comment', intervention_comment)
             if isinstance(action_info, dict):
@@ -536,7 +534,7 @@ class InterventionAgent(Agent):
             return action_info['action'], action_info.get('extra_response', ''), action_info
 
     def _select_intervention_strategy(self, context):
-        """选择干预策略：优先未使用策略，结合情绪特征加权选择"""
+        """Favor unused strategies and weight the choice by emotional features."""
         available_strategies = self.intervention_strategies.get(self.intervention_type, ['default'])
 
         unused_strategies = [s for s in available_strategies if s not in self.used_strategies[-3:]]
@@ -564,7 +562,7 @@ class InterventionAgent(Agent):
         return strategy
 
     def _analyze_emotion_intensity(self, context):
-        """分析评论情绪强度，返回标准化分数"""
+        """Return a normalized estimate of a comment's emotional intensity."""
         if hasattr(self, 'semantic_analyzer'):
             if isinstance(context, dict):
                 social_media_state = context.get('social_media_state', {})
@@ -583,7 +581,7 @@ class InterventionAgent(Agent):
 
 
     def _weighted_choice(self, options, weights):
-        """基于权重列表选择选项"""
+        """Select an option according to its weight."""
         import random
         total = sum(weights)
         r = random.uniform(0, total)
@@ -595,7 +593,7 @@ class InterventionAgent(Agent):
 
 
     def _extract_social_media_state(self, full_obs):
-        """从观察中提取社交媒体状态信息：评论内容、情绪分布、负面比例等"""
+        """Extract comments, emotion distribution and the negative-content ratio from the observed page."""
         comments = []
         if '评论:' in full_obs:
             comment_section = full_obs.split('评论:')[1]
@@ -652,7 +650,7 @@ class InterventionAgent(Agent):
         }
 
     def generate_enhanced_intervention_comment(self, context, strategy):
-        """生成增强的干预评论，更有说服力和多样性"""
+        """Generate an intervention comment using the selected strategy."""
         if self.intervention_type == 'rumor_refutation':
             if strategy == 'fact_check':
                 prompt = f"""
@@ -771,7 +769,7 @@ class InterventionAgent(Agent):
 """
 
         else:
-            # 默认理性评论
+            # Default reasoned comment.
             prompt = f"""
 针对当前讨论：{context}
 请发表一条理性、建设性的评论，引导健康讨论。要有说服力，包含具体建议或事实，约50-60字。
@@ -780,7 +778,7 @@ class InterventionAgent(Agent):
         return self.llm.fast_run(prompt)
 
     def generate_intervention_reply(self, context):
-        """生成针对性的干预回复"""
+        """Generate a targeted intervention reply."""
         prompt = f"""
 你看到了一条可能带有负面情绪或错误信息的评论：{context}
 
@@ -795,7 +793,7 @@ class InterventionAgent(Agent):
         return self.llm.fast_run(prompt)
 
     def reflection_process(self, full_obs, impression, action_info, reflection_info):
-        """干预代理的反思过程（增强版）"""
+        """Update the intervention agent after its action."""
         enhanced_impression = impression
         if isinstance(action_info, dict) and action_info.get(
                 'action') == 'More Comments' and 'extra_comments' in action_info:
@@ -841,7 +839,7 @@ class InterventionAgent(Agent):
         })
 
     def get_intervention_summary(self):
-        """获取干预摘要（用于分析）"""
+        """Return intervention statistics for analysis."""
         return {
             'aid': self.aid,
             'intervention_type': self.intervention_type,
@@ -855,7 +853,7 @@ class InterventionAgent(Agent):
 
 
 class RumorRefutationAgent(InterventionAgent):
-    """专门的辟谣代理（增强版）：通过事实核查、来源验证等策略纠正虚假信息"""
+    """Intervention agent that checks claims and requests or verifies sources."""
 
     def __init__(self, config, aid, llm):
         feature = {
@@ -874,7 +872,7 @@ class RumorRefutationAgent(InterventionAgent):
 
 
 class EmotionSoothingAgent(InterventionAgent):
-    """专门的情绪安抚代理（增强版）：通过共情、视角转换等策略缓解负面情绪"""
+    """Intervention agent that uses empathy and reframing to soothe negative emotions."""
 
     def __init__(self, config, aid, llm):
         feature = {
@@ -893,7 +891,7 @@ class EmotionSoothingAgent(InterventionAgent):
 
 
 class RationalGuidanceAgent(InterventionAgent):
-    """专门的理性引导代理（增强版）：通过逻辑分析、问题引导等策略促进理性讨论"""
+    """Intervention agent that uses questions and logical analysis to encourage reasoned discussion."""
 
     def __init__(self, config, aid, llm):
         feature = {

@@ -5,9 +5,7 @@ from typing import Dict, List, Optional
 
 
 class EmotionAnalyzer:
-    """
-    情绪分析器：负责分析内容情绪、更新代理情绪状态、处理情绪传染,核心功能：文本情绪识别、代理情绪更新、情绪传染链检测
-    """
+    """Score text, update agent emotions and identify possible contagion chains."""
     
     def __init__(self, llm):
         self.llm = llm
@@ -17,15 +15,7 @@ class EmotionAnalyzer:
         self._emotion_cache_max_size = 5000
         
     def analyze_content_emotion(self, content: str) -> Dict[str, float]:
-        """
-        使用LLM分析文本内容的情绪特征
-        
-        Args:
-            content: 要分析的文本内容
-            
-        Returns:
-            包含各情绪维度得分的字典
-        """
+        """Score anger, anxiety, disappointment, positivity, negativity and misinformation likelihood on a 0–1 scale."""
         cache_key = (content or '').strip()
         if cache_key in self._emotion_cache:
             return self._emotion_cache[cache_key].copy()
@@ -80,7 +70,7 @@ class EmotionAnalyzer:
                 return self._get_default_emotion_scores()
                 
         except Exception as e:
-            print(f"情绪分析失败: {e}")
+            print(f'Emotion analysis failed: {e}')
             return self._get_default_emotion_scores()
 
     def _cache_emotion_scores(self, cache_key: str, emotion_scores: Dict[str, float]):
@@ -94,7 +84,7 @@ class EmotionAnalyzer:
         self._emotion_cache[cache_key] = emotion_scores.copy()
     
     def _get_default_emotion_scores(self) -> Dict[str, float]:
-        """返回默认的中性情绪分数"""
+        """Return the default neutral emotion scores."""
         return {
             'anger': 0.1,
             'anxiety': 0.1,
@@ -105,15 +95,8 @@ class EmotionAnalyzer:
         }
     
     def update_agent_emotion(self, agent, perceived_emotions: Dict[str, float], 
-                           own_action_emotion: Optional[Dict[str, float]] = None,is_intervention_started: bool = False):  # 新增参数：干预是否已启动
-        """
-        根据感知内容和自身行为更新代理的情绪状态
-        核心逻辑：负面情绪传染（感知情绪→个体易感性→情绪共振）→ 信任度调整→行为自我强化→整体积极性更新→情绪衰减
-        Args:
-            agent: 要更新情绪的代理
-            perceived_emotions: 从感知内容中分析出的情绪
-            own_action_emotion: 代理自身行为表达的情绪（可选）
-        """
+                           own_action_emotion: Optional[Dict[str, float]] = None,is_intervention_started: bool = False):  # Whether the intervention phase has started.
+        """Update the agent using perceived emotions and optional scores for its own action. Apply susceptibility, trust adjustments, reinforcement, positivity updates and decay."""
         for emotion in self.negative_emotions:
             if emotion in perceived_emotions:
 
@@ -162,7 +145,7 @@ class EmotionAnalyzer:
         if own_action_emotion:
             for emotion, value in own_action_emotion.items():
                 if emotion in agent.emotion_vector and value > 0.7:
-                    # 强烈情绪表达会强化自身对应情绪
+                    # Strong emotional expression reinforces the corresponding emotion.
                     reinforcement = 1.1 + 0.1 * value
                     agent.emotion_vector[emotion] = min(1.0, 
                         agent.emotion_vector[emotion] * reinforcement)
@@ -173,11 +156,11 @@ class EmotionAnalyzer:
             self._apply_emotion_decay(agent, is_intervention_started)
     
     def _sigmoid_normalize(self, value: float, k: float = 5.0) -> float:
-        """使用sigmoid函数将值归一化到[0,1]区间"""
+        """Map a value to the interval [0, 1] with a sigmoid."""
         return 1.0 / (1.0 + np.exp(-k * (value - 0.5)))
     
     def _update_overall_positivity(self, agent):
-        """根据各负面情绪更新整体积极性"""
+        """Update overall positivity from negative emotions and trust."""
         negative_weights = {'anger': 0.4, 'anxiety': 0.3, 'disappointment': 0.3}
         negative_sum = sum(
             agent.emotion_vector[emotion] * negative_weights.get(emotion, 0.33)
@@ -195,7 +178,7 @@ class EmotionAnalyzer:
         agent.emotion = agent.emotion_vector['positivity']
     
     def _apply_emotion_decay(self, agent, is_intervention_phase: bool = False):
-        """应用情绪自然衰减，避免情绪无限累积"""
+        """Apply emotional decay to limit accumulation."""
         decay_rate = 0.09 if is_intervention_phase else 0.02
 
         for emotion in self.negative_emotions:
@@ -211,8 +194,7 @@ class EmotionAnalyzer:
                 current_trust + recovery_rate)
     
     def calculate_emotion_distance(self, agent1, agent2) -> float:
-        """计算两个代理之间的情绪距离（用于情绪聚类分析）
-        距离定义：各情绪维度差值平方和的平方根（欧氏距离），值越小情绪越相似"""
+        """Compute Euclidean distance between the agents' emotion vectors. Smaller distances indicate more similar states."""
         distance = 0.0
         for emotion in self.emotion_dimensions:
             if emotion in agent1.emotion_vector and emotion in agent2.emotion_vector:
@@ -221,7 +203,7 @@ class EmotionAnalyzer:
         return np.sqrt(distance)
     
     def get_emotion_summary(self, agent: object) -> str:
-        """获取代理当前情绪状态的文字描述"""
+        """Summarize the agent's current emotional state in words."""
         emotions = agent.emotion_vector if hasattr(agent, 'emotion_vector') else {}
 
         dominant_emotion = None
@@ -248,11 +230,11 @@ class EmotionAnalyzer:
     
     def detect_emotional_contagion_chains(self, agents: List, 
                                         interaction_history: List) -> List[Dict]:
-        """
-        检测情绪传染链（识别情绪从源头代理传播到其他代理的路径）
-        检测逻辑：分析交互历史，若代理B在与代理A交互后，同类负面情绪超过A的70%，则认为A是B的情绪传染源，形成传染链
-        Returns:
-            传染链列表，每个链包含源头、受影响代理和传染路径
+        """Return candidate chains with their source, affected agents and start time.
+
+        For each potential source, inspect the next nine interactions. The
+        heuristic compares the target's negative emotion with 70% of the
+        source's score for the same emotion.
         """
         chains = []
 
@@ -290,7 +272,7 @@ class EmotionAnalyzer:
     
     def _is_emotionally_influenced(self, source, target, 
                                   source_interaction, target_interaction) -> bool:
-        """判断目标代理是否受到源代理的情绪影响"""
+        """Check whether the source may have influenced the target's emotional state."""
         source_emotion = source_interaction.get('expressed_emotion', {})
         target_emotion = target_interaction.get('expressed_emotion', {})
         
@@ -301,12 +283,12 @@ class EmotionAnalyzer:
         return False
     
     def _calculate_influence_strength(self, source, target) -> float:
-        """计算情绪影响强度"""
+        """Calculate emotional influence strength."""
         similarity = 1.0 - self.calculate_emotion_distance(source, target)
         return max(0.0, similarity)
     
     def _get_dominant_emotion(self, agent) -> str:
-        """获取代理的主导情绪"""
+        """Identify the agent's dominant emotion."""
         max_emotion = 'neutral'
         max_value = 0.3
         

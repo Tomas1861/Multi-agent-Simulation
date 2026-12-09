@@ -66,7 +66,7 @@ CONFIG = {
             'save_every_n_events': 1000,
             'save_on_phase_transition': True
         },
-        # 实验阶段配置
+        # Experimental phase settings.
         'experiment_phases': {
             "baseline_duration": 0.15,
             "intervention_duration": 0.75,
@@ -85,7 +85,7 @@ CONFIG = {
                 }
             }
         },
-        # 群体统计间隔
+        # Group statistics sampling interval.
         'stats_interval_ratio': 0.05
     },
 
@@ -167,7 +167,7 @@ CONFIG = {
         'behavior_pattern_analysis': True,
         'intervention_effectiveness': True,
         'export_formats': ['json', 'csv', 'png'],
-        # 分析参数
+        # Analysis parameters.
         'contagion_chain_min_length': 2,
         'emotion_threshold': {
             'high': 0.6,

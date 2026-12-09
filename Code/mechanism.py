@@ -1,6 +1,4 @@
-"""
-核心机制模块：包含状态转换、提示词生成、视图构建等核心功能
-"""
+"""State transitions, observation construction and prompt generation."""
 import numpy as np
 from typing import Dict, Any
 from utils_enhanced import timestring_to_timestamp
@@ -27,7 +25,7 @@ STATE_CODE_TO_ACTION = {
 
 
 def get_action_info(action: str, extra_response: Any, timestamp: float = None) -> Dict[str, Any]:
-    """获取动作信息（改进版）"""
+    """Build the record for an action."""
     import time
     return {
         'action': action,
@@ -38,7 +36,7 @@ def get_action_info(action: str, extra_response: Any, timestamp: float = None) -
 
 def get_view_info(social_media, current_state: str, comment_page: int = 0,
                   current_comment_id: int = None) -> str:
-    """根据当前状态生成视图信息"""
+    """Construct the agent's view for the current interface state."""
 
     if current_state == 'EntryState':
         tweet = social_media.tweet_info
@@ -84,7 +82,7 @@ def get_view_info(social_media, current_state: str, comment_page: int = 0,
 
 
 def get_sp_prompt(agent, view_info: str) -> str:
-    """生成感知处理提示词"""
+    """Build a perception prompt."""
     return f"""请你扮演以下角色:
 [人物特点] {agent.profile['description']}
 [人物记忆] {agent.memory}
@@ -97,7 +95,7 @@ def get_sp_prompt(agent, view_info: str) -> str:
 
 
 def get_dp_prompt(agent, full_obs: str, impression: str, current_state: str) -> str:
-    """生成决策提示词"""
+    """Build the numbered action menu for the current view; the model returns one digit."""
     base_prompt = f"""请你扮演以下角色:
 [人物特点] {agent.profile['description']}
 [人物记忆] {agent.memory}
@@ -141,7 +139,7 @@ def get_dp_prompt(agent, full_obs: str, impression: str, current_state: str) -> 
 
 
 def get_comment_prompt(agent, impression: str) -> str:
-    """生成评论提示词"""
+    """Ask for a 30–50-character Chinese comment in the voice of the agent."""
     return f"""请你扮演以下角色:
 [人物特点] {agent.profile['description']}
 [当前观点] {agent.opinion}
@@ -157,7 +155,7 @@ def get_comment_prompt(agent, impression: str) -> str:
 
 
 def get_reply_prompt(agent, impression: str) -> str:
-    """生成回复提示词"""
+    """Ask for a 20–40-character Chinese reply addressing the selected comment."""
     return f"""请你扮演以下角色:
 [人物特点] {agent.profile['description']}
 [当前观点] {agent.opinion}
@@ -173,7 +171,7 @@ def get_reply_prompt(agent, impression: str) -> str:
 
 
 def get_comment_id(agent, impression: str) -> str:
-    """获取要查看的评论ID"""
+    """Request the identifier of the comment to view."""
     return f"""你刚刚看到了一些评论，你的印象是: {impression}
 
 请选择你最想详细查看的评论编号（0-3之间的整数）。
@@ -181,7 +179,7 @@ def get_comment_id(agent, impression: str) -> str:
 
 
 def get_rp_prompt_summary(agent, impression: str, action_info: Dict) -> str:
-    """生成记忆更新提示词"""
+    """Build a memory-update prompt."""
     return f"""请你扮演以下角色:
 [人物特点] {agent.profile['description']}
 [之前的记忆] {agent.memory}
@@ -193,7 +191,7 @@ def get_rp_prompt_summary(agent, impression: str, action_info: Dict) -> str:
 
 
 def get_rp_prompt_opinion(agent, impression: str, action_info: Dict) -> str:
-    """生成观点更新提示词"""
+    """Build an opinion-update prompt."""
     return f"""请你扮演以下角色:
 [人物特点] {agent.profile['description']}
 [之前的观点] {agent.opinion}
@@ -205,7 +203,7 @@ def get_rp_prompt_opinion(agent, impression: str, action_info: Dict) -> str:
 
 
 def get_rp_prompt_emotion(agent, impression: str, action_info: Dict) -> str:
-    """生成情绪更新提示词"""
+    """Build an emotion-update prompt."""
     return f"""请你扮演以下角色:
 [人物特点] {agent.profile['description']}
 [当前情绪] {agent.emotion}
@@ -217,7 +215,7 @@ def get_rp_prompt_emotion(agent, impression: str, action_info: Dict) -> str:
 
 
 def get_rp_prompt_socialconf(agent, impression: str, action_info: Dict) -> str:
-    """生成社会信心更新提示词"""
+    """Build a social-confidence update prompt."""
     return f"""请你扮演以下角色:
 [人物特点] {agent.profile['description']}
 [当前社会信心] {agent.social_confidence * 100:.0f}%
@@ -230,5 +228,5 @@ def get_rp_prompt_socialconf(agent, impression: str, action_info: Dict) -> str:
 
 
 def time_func(x: float, alpha: float, A: float, T: float) -> float:
-    """时间概率密度函数"""
+    """Evaluate the probability density for action timing."""
     return alpha * A * np.exp(alpha * (A * x - T)) / (1 + np.exp(alpha * (A * x - T))) ** 2

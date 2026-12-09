@@ -41,10 +41,7 @@ class TimeSystem():
 
 
 class Simulator():
-    """
-    增强版社交网络模拟器：
-    管理多智能体交互、情绪传染、干预策略和实验阶段控制
-    """
+    """Coordinate agent interactions, emotional contagion, intervention strategies and transitions between experimental phases."""
     def __init__(self, config, llm, recorder, checkpoint):
         self.global_config = config
         self.config = config['simulation_config']
@@ -78,8 +75,8 @@ class Simulator():
                     self.global_config['simulation_config']['experiment_phases']['intervention_duration'])
         }
 
-        print(f"配置的基线阶段比例: {self.global_config['simulation_config']['experiment_phases']['baseline_duration']}")
-        print(f"配置的干预阶段比例: {self.global_config['simulation_config']['experiment_phases']['intervention_duration']}")
+        print(f"Configured baseline fraction: {self.global_config['simulation_config']['experiment_phases']['baseline_duration']}")
+        print(f"Configured intervention fraction: {self.global_config['simulation_config']['experiment_phases']['intervention_duration']}")
 
         self.intervention_exit_status = {
             'rumor_refutation': {'should_exit': False, 'exit_time': 0},
@@ -103,7 +100,7 @@ class Simulator():
         return None
 
     def get_user_influence_weight(self, agent_id):
-        """计算用户影响力权重（基于粉丝数、活跃度、历史影响力）"""
+        """Estimate user influence from follower count, activity and previous influence."""
         agent = self.get_agent_by_id(agent_id)
         if not agent or not hasattr(agent, 'profile') or not agent.profile:
             print(f"Agent {agent_id} has no profile, using default influence weight 0.5")
@@ -147,7 +144,7 @@ class Simulator():
             agent.recover_llm(llm)
 
     def initialize(self):
-        """初始化模拟器：创建代理、安排初始事件、记录基线状态"""
+        """Create agents, schedule their first events and record the baseline state."""
         user_list = load_user(self.global_config)
         self.recorder.add_record('META', {'user_list': user_list})
 
@@ -174,7 +171,7 @@ class Simulator():
         self.collect_group_statistics()
 
     def init_intervention_agents(self):
-        """初始化干预代理：辟谣、情绪安抚、理性引导"""
+        """Create agents for rumor refutation, emotional soothing and rational guidance."""
         intervention_config = self.global_config['intervention']
 
         if intervention_config.get('rumor_refutation', {}).get('enabled', False):
@@ -211,7 +208,7 @@ class Simulator():
 
 
     def agent_workflow(self, current_time, aid, agent_type='agent'):
-        """处理代理工作流：模拟用户在社交平台的完整交互流程"""
+        """Simulate an agent's sequence of interactions during a platform visit."""
         if agent_type == 'agent':
             agent = self.agents[aid]
         else:  # intervention
@@ -319,7 +316,7 @@ class Simulator():
         return current_time + time_usage
 
     def process_emotion_contagion(self, agent, view_info, current_time, visible_comments=None):
-        """【修复5】：改进情绪传染处理，正确记录传染链：根据可见评论更新代理情绪，记录传染事件"""
+        """Update the agent from visible comments and record qualifying contagion events and their sources."""
         if visible_comments is None:
             visible_comments = self.social_media.get_visible_comments(page=0)
         if not visible_comments:
@@ -400,13 +397,13 @@ class Simulator():
                     'emotion': agent.emotion_vector.copy()
                 })
 
-                print(f"[情绪传染] {agent.name} - 强度: {contagion_strength:.3f}")
+                print(f'[Contagion] {agent.name} - strength: {contagion_strength:.3f}')
                 return contagion_event
 
         return None
 
     def build_contagion_chain(self, target_agent_id, source_agents, contagion_event):
-        """构建传染链"""
+        """Build the source record for a contagion event."""
         chain = {
             'target': target_agent_id,
             'sources': source_agents,
@@ -422,7 +419,7 @@ class Simulator():
         self.contagion_chains.append(chain)
 
     def extract_comments_from_view(self, view_info):
-        """从视图信息中提取评论文本"""
+        """Extract comment text from the observation."""
         comments = []
 
         if '热门评论:' in view_info:
@@ -450,7 +447,7 @@ class Simulator():
         return strength
 
     def record_behavior_pattern(self, agent, action, action_info):
-        """记录行为模式"""
+        """Record an action under the agent's emotional state."""
         if hasattr(agent, 'emotion_vector'):
             emotion_state = self.categorize_emotion_state(agent.emotion_vector)
             pattern_key = f"{emotion_state}_{action}"
@@ -467,7 +464,7 @@ class Simulator():
                     self.behavior_patterns['negative_comment'] += 1
 
     def categorize_emotion_state(self, emotion_vector):
-        """将情绪状态分类"""
+        """Assign a category to the emotion vector."""
         if emotion_vector['anger'] > 0.6:
             return 'angry'
         elif emotion_vector['anxiety'] > 0.6:
@@ -496,8 +493,8 @@ class Simulator():
         ACTIVE_TIME_WINDOW = 120
         current_time = self.time_system.current_time
         active_agents = [a for a in self.agents if hasattr(a, 'last_active_time') and a.last_active_time > 0 and (current_time - a.last_active_time) < ACTIVE_TIME_WINDOW]
-        print(f"当前时间: {current_time}")
-        print(f"活跃代理数量: {len(active_agents)}")
+        print(f'Current time: {current_time}')
+        print(f'Active agents: {len(active_agents)}')
 
         stats_agents = self.agents
         stats['active_agent_count'] = len(active_agents)
@@ -556,7 +553,7 @@ class Simulator():
             emotion_delta = self.calculate_emotion_change_rate(agent, 300)
             if emotion_delta.get('anger', 0) > 0.3:
                 high_influence_emergency = True
-                print(f"[紧急干预] 高影响力用户{agent.name}愤怒值快速上升: {emotion_delta['anger']:.2f}/5min")
+                print(f"[Emergency] Anger increased rapidly for high-influence user {agent.name}: {emotion_delta['anger']:.2f}/5 min")
                 break
 
         anger_exceeds = latest_stats['emotion_averages'].get('anger', 0) > config_triggers['emotion_soothing'][
@@ -566,11 +563,11 @@ class Simulator():
 
         if latest_stats['emotion_averages'].get('anger', 0) > config_triggers['emotion_soothing']['anger_threshold']:
              print(
-                 f"[触发条件] 愤怒度: {latest_stats['emotion_averages'].get('anger', 0):.3f} > {config_triggers['emotion_soothing']['anger_threshold']}")
+                 f"[Trigger] Anger: {latest_stats['emotion_averages'].get('anger', 0):.3f} > {config_triggers['emotion_soothing']['anger_threshold']}")
 
         if latest_stats['social_media_state']['negative_comment_ratio'] > config_triggers['rumor_refutation']['negative_ratio_threshold']:
              print(
-                 f"[触发条件] 负面比例: {latest_stats['social_media_state']['negative_comment_ratio']:.3f} > {config_triggers['rumor_refutation']['negative_ratio_threshold']}")
+                 f"[Trigger] Negative-content ratio: {latest_stats['social_media_state']['negative_comment_ratio']:.3f} > {config_triggers['rumor_refutation']['negative_ratio_threshold']}")
 
         all_agents_count = latest_stats.get('stats_agent_count', len(self.agents))
         low_trust_ratio = 0
@@ -578,13 +575,13 @@ class Simulator():
             low_trust_ratio = latest_stats['high_emotion_counts'].get('low_trust', 0) / all_agents_count
 
         low_trust_exceeds = low_trust_ratio > config_triggers['rational_guidance']['low_trust_ratio_threshold']
-        print(f"低信任代理数: {latest_stats['high_emotion_counts'].get('low_trust', 0)}")
-        print(f"低信任比例: {low_trust_ratio}")
+        print(f"Agents with low trust: {latest_stats['high_emotion_counts'].get('low_trust', 0)}")
+        print(f'Low-trust fraction: {low_trust_ratio}')
 
         if self.intervention_agents and self.experiment_phase in ('baseline', 'intervention'):
             trigger_conditions = [negative_ratio_exceeds, anger_exceeds, low_trust_exceeds, high_influence_emergency]
             print(
-                f"[触发状态] 负面比例超标: {negative_ratio_exceeds}, 愤怒值超标: {anger_exceeds}, 低信任比例超标: {low_trust_exceeds}, 高影响力用户紧急: {high_influence_emergency}")
+                f'[Triggers] Negative-content ratio: {negative_ratio_exceeds}, anger: {anger_exceeds}, low trust: {low_trust_exceeds}, high-influence emergency: {high_influence_emergency}')
 
             if self.experiment_phase == 'baseline' and any(trigger_conditions):
                 self._start_intervention_phase(
@@ -606,7 +603,7 @@ class Simulator():
                         self._activate_agent(agent, 'low_trust_threshold')
 
             if low_trust_ratio > config_triggers['rational_guidance']['low_trust_ratio_threshold']:
-                print(f"[触发条件] 低信任比例: {low_trust_ratio:.3f} > {config_triggers['rational_guidance']['low_trust_ratio_threshold']}")
+                print(f"[Trigger] Low-trust fraction: {low_trust_ratio:.3f} > {config_triggers['rational_guidance']['low_trust_ratio_threshold']}")
 
         if self.experiment_phase == 'intervention' and self.group_stats_history:
             latest_stats = self.group_stats_history[-1]
@@ -623,7 +620,7 @@ class Simulator():
                     elif current_time - self.intervention_exit_status['rumor_refutation']['exit_time'] >= rumour_exit[
                         'sustain_period']:
                         self.intervention_exit_status['rumor_refutation']['should_exit'] = True
-                        print("[退出条件满足] 辟谣干预：负面比例已持续达标")
+                        print('[Exit] The negative-content ratio met the sustained target for rumor refutation.')
                 else:
                     self.intervention_exit_status['rumor_refutation']['exit_time'] = 0
 
@@ -637,7 +634,7 @@ class Simulator():
                     elif current_time - self.intervention_exit_status['emotion_soothing']['exit_time'] >= emotion_exit[
                         'sustain_period']:
                         self.intervention_exit_status['emotion_soothing']['should_exit'] = True
-                        print("[退出条件满足] 情绪安抚干预：愤怒值已持续达标")
+                        print('[Exit] Anger met the sustained target for emotional soothing.')
                 else:
                     self.intervention_exit_status['emotion_soothing']['exit_time'] = 0
 
@@ -656,7 +653,7 @@ class Simulator():
                     elif current_time - self.intervention_exit_status['rational_guidance']['exit_time'] >= \
                             rational_exit['sustain_period']:
                         self.intervention_exit_status['rational_guidance']['should_exit'] = True
-                        print("[退出条件满足] 理性引导干预：低信任比例已持续达标")
+                        print('[Exit] Low trust met the sustained target for rational guidance.')
                 else:
                     self.intervention_exit_status['rational_guidance']['exit_time'] = 0
 
@@ -667,7 +664,7 @@ class Simulator():
                         agent.force_intervene = False
                         agent.pending_intervention_count = 0
                         agent.trigger_reason = None
-                        print(f"[干预停止] {agent.name} 已停止干预")
+                        print(f'[Intervention stopped] {agent.name}')
 
     def _start_intervention_phase(self, current_time, negative_ratio_exceeds,
                                   anger_exceeds, low_trust_exceeds,
@@ -705,7 +702,7 @@ class Simulator():
                 self._activate_agent(agent, 'low_trust_threshold')
 
     def _check_phase_transition_by_time(self):
-        """根据时间自动转换实验阶段"""
+        """Advance the experimental phase according to simulation time."""
         current_time = self.time_system.current_time
 
         enable_auto_transition = self.global_config['simulation_config']['experiment_phases'].get('enable_auto_transition', False)
@@ -715,7 +712,7 @@ class Simulator():
         if self.experiment_phase == 'intervention' and current_time >= self.phase_times['intervention_end']:
             self.experiment_phase = 'post-intervention'
             self.phase_start_times['post-intervention'] = current_time
-            print(f"=== 自动进入干预后阶段 ===")
+            print(f'=== Entering the post-intervention phase ===')
             checkpoint_cfg = self.config.get('checkpointing', {})
             if checkpoint_cfg.get('enabled', True) and checkpoint_cfg.get('save_on_phase_transition', True):
                 self.save_checkpoint_if_needed(force=True, reason='post_intervention_phase_start')
@@ -731,7 +728,7 @@ class Simulator():
                         agent.trigger_reason = None
 
     def _calculate_phase_progress(self):
-        """计算当前阶段的进度百分比"""
+        """Calculate progress within the current phase."""
         current_time = self.time_system.current_time
         if self.experiment_phase == 'baseline':
             baseline_end = self.phase_start_times.get('intervention', self.phase_times['baseline_end'])
@@ -768,10 +765,10 @@ class Simulator():
 
         if next_time:
             self.time_system.add_event(next_time, ('intervention', agent.aid))
-            print(f"[干预激活] {agent.name} 将在 {timestamp_to_timestring(next_time)} 开始行动")
+            print(f'[Intervention activated] {agent.name} starts at {timestamp_to_timestring(next_time)}')
 
     def get_high_influence_agents(self):
-        """返回影响力排名前20%的用户"""
+        """Return the top fifth of users ranked by influence."""
         if not self.agents:
             return []
 
@@ -828,7 +825,7 @@ class Simulator():
         if hasattr(self, 'checkpoint') and hasattr(self.checkpoint, 'simulator'):
             self.fix_time_system_after_checkpoint()
 
-        """【修复8】：统计采样频率"""
+        'Group statistics sampling frequency.'
         event_count = 0
         last_stats_time = self.time_system.start_timestamp
 
@@ -876,7 +873,7 @@ class Simulator():
 
     def fix_time_system_after_checkpoint(self):
         current_time = self.time_system.current_time
-        print(f"[时间修复] 当前时间: {timestamp_to_timestring(current_time)}")
+        print(f'[Clock recovery] Current time: {timestamp_to_timestring(current_time)}')
 
         valid_events = []
         while not self.time_system.priority_queue.empty():
@@ -888,14 +885,14 @@ class Simulator():
             self.time_system.priority_queue.push(event)
 
         if not valid_events:
-            print("[时间修复] 重新安排所有代理")
+            print('[Clock recovery] Rescheduling all agents.')
             for agent in self.agents:
                 next_time = agent.get_next_execute_time(current_time, self.social_media, self)
                 if next_time:
                     self.time_system.add_event(next_time, ('agent', agent.aid))
 
     def finalize_simulation(self):
-        """完成模拟并生成最终报告"""
+        """Finalize the simulation and generate its summary."""
         self.recorder.add_record('META', {
             'final_social_media': self.social_media.get_current_info(),
             'experiment_phases': self.phase_start_times,
@@ -938,12 +935,12 @@ class Simulator():
             if pre_intervention and comparison_data:
                 pre_data_points = min(10, len(pre_intervention))
                 pre_anger_data = [s['emotion_averages'].get('anger', 0) for s in pre_intervention[-pre_data_points:]]
-                print(f"干预前最后{pre_data_points}个时间点的愤怒情绪值:", pre_anger_data)
+                print(f'Anger at the final {pre_data_points} pre-intervention observations:', pre_anger_data)
                 pre_anger = np.mean(pre_anger_data)
 
                 post_data_points = min(10, len(comparison_data))
                 post_anger_data = [s['emotion_averages'].get('anger', 0) for s in comparison_data[-post_data_points:]]
-                print(f"{comparison_window}最后{post_data_points}个时间点的愤怒情绪值:", post_anger_data)
+                print(f'Anger in {comparison_window} at the final {post_data_points} observations:', post_anger_data)
                 post_anger = np.mean(post_anger_data)
                 anger_change = pre_anger - post_anger
 
@@ -995,7 +992,7 @@ class Simulator():
         }
 
     def get_analysis_data(self):
-        """获取用于分析的数据"""
+        """Return simulation data for downstream analysis."""
         return {
             'group_stats_history': self.group_stats_history,
             'emotion_contagion_events': self.emotion_contagion_events,

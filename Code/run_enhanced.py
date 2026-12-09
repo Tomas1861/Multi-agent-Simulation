@@ -18,18 +18,11 @@ from utils_enhanced import CheckPoint, update_config
 
 
 def run(load_checkpoint=False, analyze_results=True):
-    """
-    运行增强版模拟
+    """Run the simulation. Set load_checkpoint to resume a saved run and analyze_results to analyze the resulting data."""
 
-    Args:
-        load_checkpoint: 是否从检查点恢复
-        analyze_results: 是否在模拟后自动分析结果
-    """
-
-    print("=== 启动增强版TrendSim模拟系统 ===")
-    print(f"时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
-    print(f"配置: {CONFIG['simulation_config']['degree']} 攻击强度, "
-          f"{CONFIG['simulation_config']['baseline']} 基线")
+    print('=== Starting the enhanced TrendSim simulator ===')
+    print(f"Time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    print(f"Configuration: {CONFIG['simulation_config']['degree']} attack intensity, {CONFIG['simulation_config']['baseline']} baseline")
 
     output_dirs = [
         CONFIG['data_path']['analysis_output'],
@@ -41,7 +34,7 @@ def run(load_checkpoint=False, analyze_results=True):
             os.makedirs(dir_path)
 
     if not load_checkpoint:
-        print("\n初始化新的模拟...")
+        print('\nInitializing a new simulation...')
 
         recorder = Recorder(CONFIG)
         recorder.add_record('META', {
@@ -52,27 +45,27 @@ def run(load_checkpoint=False, analyze_results=True):
 
         st = time.time()
 
-        print("初始化语言模型...")
+        print('Initializing the language model...')
         llm = create_LLM(CONFIG)
 
         checkpoint = CheckPoint(CONFIG, st)
 
-        print("创建模拟环境...")
+        print('Creating the simulation environment...')
         simulator = Simulator(CONFIG, llm, recorder, checkpoint)
 
-        print(f"\n模拟参数:")
-        print(f"- 代理总数: {len(simulator.agents)}")
-        print(f"- 攻击者数量: {len([a for a in simulator.agents if a.type != 'normal'])}")
-        print(f"- 干预代理数量: {len(simulator.intervention_agents)}")
-        print(f"- 模拟时长: {CONFIG['time_config']['start_time']} 至 {CONFIG['time_config']['end_time']}")
+        print(f'\nSimulation parameters:')
+        print(f'- User agents: {len(simulator.agents)}')
+        print(f"- Attackers: {len([a for a in simulator.agents if a.type != 'normal'])}")
+        print(f'- Intervention agents: {len(simulator.intervention_agents)}')
+        print(f"- Simulation interval: {CONFIG['time_config']['start_time']} to {CONFIG['time_config']['end_time']}")
 
-        print("\n开始模拟...")
+        print('\nStarting the simulation...')
         simulator.run()
 
         ed = time.time()
         total_time = ed - st
 
-        print(f"\n模拟完成！总用时: {total_time:.2f} 秒")
+        print(f'\nSimulation completed in {total_time:.2f} seconds.')
 
         recorder.add_record('META', {
             'simulation_total_time': total_time,
@@ -88,17 +81,17 @@ def run(load_checkpoint=False, analyze_results=True):
         analysis_data['summary'] = simulator.generate_summary_report()
 
     else:
-        print("\n从检查点恢复模拟...")
+        print('\nRestoring the simulation from a checkpoint...')
         
         checkpoint = CheckPoint(CONFIG, None)
         if not checkpoint.load_checkpoint():
-            print("检查点加载失败，将从头开始运行")
+            print('Checkpoint could not be loaded. Starting a new run.')
             recorder = Recorder(CONFIG)
             recorder.add_record('META', {
                 'configuration': CONFIG,
                 'start_time': datetime.now().isoformat(),
                 'version': 'enhanced_v1.0',
-                'note': '检查点加载失败，重新初始化'
+                'note': 'Checkpoint load failed; initialized a fresh run'
             })
             st = time.time()
             llm = create_LLM(CONFIG)
@@ -107,10 +100,10 @@ def run(load_checkpoint=False, analyze_results=True):
         else:
             simulator = checkpoint.simulator
             if simulator is None:
-                raise ValueError("检查点中未找到有效的simulator对象")
+                raise ValueError('The checkpoint contains no valid simulator.')
             recorder = simulator.recorder
 
-        print("继续运行模拟...")
+        print('Continuing the simulation...')
         simulator.run()
 
         recorder.add_record('META', {
@@ -125,47 +118,42 @@ def run(load_checkpoint=False, analyze_results=True):
     if analyze_results:
         from analysis_module import SimulationAnalyzer
 
-        print("\n=== 开始分析模拟结果 ===")
+        print('\n=== Analyzing simulation results ===')
         analyzer = SimulationAnalyzer(CONFIG)
 
         try:
             report = analyzer.analyze_simulation_results(analysis_data)
 
-            print("\n=== 关键发现 ===")
-            print(f"最高愤怒水平: {report['summary']['emotion_peaks']['max_anger']:.2%}")
-            print(f"最高焦虑水平: {report['summary']['emotion_peaks']['max_anxiety']:.2%}")
-            print(f"平均信任度: {report['summary']['emotion_peaks']['avg_trust']:.2%}")
-            print(f"情绪传染事件: {report['summary']['contagion']['total_events']} 次")
+            print('\n=== Summary ===')
+            print(f"Peak anger: {report['summary']['emotion_peaks']['max_anger']:.2%}")
+            print(f"Peak anxiety: {report['summary']['emotion_peaks']['max_anxiety']:.2%}")
+            print(f"Mean trust: {report['summary']['emotion_peaks']['avg_trust']:.2%}")
+            print(f"Contagion events: {report['summary']['contagion']['total_events']}")
 
             if 'intervention' in report['summary'] and report['summary']['intervention']:
-                print(f"\n干预效果:")
-                print(f"- 愤怒降低(干预后窗口): {report['summary']['intervention'].get('anger_reduction_percentage', 0):.1f}%")
-                print(f"- 干预阶段即时降低: {report['summary']['intervention'].get('intervention_phase_anger_reduction_percentage', 0):.1f}%")
-                print(f"- 干预评论数: {report['summary']['intervention'].get('intervention_comments', 0)}")
-                print(f"- 过滤评论数: {report['summary']['intervention'].get('filtered_comments', 0)}")
+                print(f'\nIntervention outcomes:')
+                print(f"- Anger reduction (follow-up window): {report['summary']['intervention'].get('anger_reduction_percentage', 0):.1f}%")
+                print(f"- Anger reduction during intervention: {report['summary']['intervention'].get('intervention_phase_anger_reduction_percentage', 0):.1f}%")
+                print(f"- Intervention comments: {report['summary']['intervention'].get('intervention_comments', 0)}")
+                print(f"- Filtered comments: {report['summary']['intervention'].get('filtered_comments', 0)}")
 
-            print(f"\n分析报告已保存至: {CONFIG['data_path']['analysis_output']}")
+            print(f"\nAnalysis report saved to: {CONFIG['data_path']['analysis_output']}")
 
         except Exception as e:
-            print(f"分析过程中出现错误: {e}")
+            print(f'Analysis failed: {e}')
             import traceback
             traceback.print_exc()
 
-    print("\n=== 模拟和分析完成 ===")
+    print('\n=== Simulation and analysis complete ===')
 
 
 def batch_run(experiment_configs):
-    """
-    批量运行多个实验配置（用于参数对比、变量控制等实验设计）
-
-    Args:
-        experiment_configs: 实验配置列表，每个配置为一组参数组合
-    """
+    """Run a sequence of experiment_configs, each containing the parameter overrides for one comparison."""
     results = []
 
     for i, exp_config in enumerate(experiment_configs):
         print(f"\n\n{'=' * 50}")
-        print(f"实验 {i + 1}/{len(experiment_configs)}")
+        print(f'Experiment {i + 1}/{len(experiment_configs)}')
         print(f"{'=' * 50}")
 
         global CONFIG
@@ -191,7 +179,7 @@ def batch_run(experiment_configs):
                 'status': 'success'
             })
         except Exception as e:
-            print(f"实验 {exp_name} 失败: {e}")
+            print(f'Experiment {exp_name} failed: {e}')
             results.append({
                 'experiment': exp_name,
                 'config': exp_config,
@@ -202,28 +190,28 @@ def batch_run(experiment_configs):
     with open('output/batch_results.json', 'w', encoding='utf-8') as f:
         json.dump(results, f, ensure_ascii=False, indent=2)
 
-    print(f"\n\n批量实验完成！成功: {sum(1 for r in results if r['status'] == 'success')}/{len(results)}")
+    print(f"\nBatch complete. Successful experiments: {sum((1 for r in results if r['status'] == 'success'))}/{len(results)}")
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description='运行增强版TrendSim模拟')
+    parser = argparse.ArgumentParser(description='Run the enhanced TrendSim simulator')
 
     parser.add_argument('--checkpoint', action='store_true',
-                        help='从检查点恢复运行')
+                        help='Resume from a checkpoint')
     parser.add_argument('--no-analysis', action='store_true',
-                        help='跳过自动分析')
+                        help='Skip the post-simulation analysis')
 
     parser.add_argument('--degree', choices=['mild', 'medium', 'severe'],
-                        help='攻击强度')
+                        help='Attack intensity')
     parser.add_argument('--baseline', choices=['clean', 'full'],
-                        help='基线配置')
+                        help='Baseline configuration')
     parser.add_argument('--intervention', choices=['none', 'rumor', 'emotion', 'rational', 'all'],
-                        help='干预类型')
+                        help='Intervention type')
     parser.add_argument('--defense-time', type=float,
-                        help='防御触发时间（0-1）')
+                        help='Defense trigger time as a fraction of the run (0 to 1)')
 
     parser.add_argument('--batch', action='store_true',
-                        help='运行批量实验')
+                        help='Run the batch experiments')
 
     args, extra_args = parser.parse_known_args()
 

@@ -1,6 +1,4 @@
-"""
-记录器模块：负责记录模拟过程中的所有数据
-"""
+"""Record and export simulation data."""
 import json
 import os
 import time
@@ -10,7 +8,7 @@ from collections import defaultdict
 
 
 class Recorder:
-    """数据记录器类"""
+    """Store simulation events and export them by record type."""
     
     def __init__(self, config: Dict[str, Any]):
         self.config = config
@@ -38,9 +36,9 @@ class Recorder:
         }
         
     def add_record(self, record_type: str, record_data: Any):
-        """添加记录"""
+        """Append a record."""
         if record_type not in self.records:
-            print(f"警告：未知的记录类型 {record_type}")
+            print(f'Unknown record type: {record_type}')
             record_type = 'META'
 
         if isinstance(record_data, dict):
@@ -52,26 +50,26 @@ class Recorder:
         self.stats['record_counts'][record_type] += 1
         
     def add_trajectory(self, agent_id: int, trajectory_data: Dict):
-        """添加代理轨迹"""
+        """Append an agent trajectory."""
         self.add_record('TRAJ', {
             'agent_id': agent_id,
             'trajectory': trajectory_data
         })
         
     def add_emotion_event(self, event_data: Dict):
-        """添加情绪事件"""
+        """Append an emotion event."""
         self.add_record('EMOTION', event_data)
         
     def add_behavior_pattern(self, pattern_data: Dict):
-        """添加行为模式"""
+        """Append a behavior pattern."""
         self.add_record('BEHAVIOR', pattern_data)
         
     def add_intervention_event(self, intervention_data: Dict):
-        """添加干预事件"""
+        """Append an intervention event."""
         self.add_record('INTERVENTION', intervention_data)
         
     def write_prompt_level(self):
-        """写入所有记录到文件"""
+        """Write the complete simulation record to disk."""
         self.stats['end_time'] = datetime.now().isoformat()
 
         output_data = {
@@ -87,22 +85,22 @@ class Recorder:
         try:
             with open(self.record_path, 'w', encoding='utf-8') as f:
                 json.dump(output_data, f, ensure_ascii=False, indent=2, default=str)
-            print(f"记录已保存到: {self.record_path}")
+            print(f'Simulation record saved to: {self.record_path}')
 
             self._write_separate_records()
             
         except Exception as e:
-            print(f"保存记录时出错: {e}")
+            print(f'Could not save simulation record: {e}')
             backup_path = self.record_path.replace('.json', '_backup.json')
             try:
                 with open(backup_path, 'w', encoding='utf-8') as f:
                     json.dump(output_data, f, ensure_ascii=False, indent=2, default=str)
-                print(f"记录已保存到备份文件: {backup_path}")
+                print(f'Backup record saved to: {backup_path}')
             except Exception as e2:
-                print(f"保存备份记录也失败: {e2}")
+                print(f'Could not save the backup record: {e2}')
                 
     def _write_separate_records(self):
-        """分别保存不同类型的记录"""
+        """Write separate files for individual record types."""
         if self.records['TRAJ']:
             traj_path = os.path.join(self.output_dir, 'trajectories.json')
             self._write_json(traj_path, self.records['TRAJ'])
@@ -122,15 +120,15 @@ class Recorder:
             self._write_json(intervention_path, self.records['INTERVENTION'])
             
     def _write_json(self, filepath: str, data: Any):
-        """写入JSON文件"""
+        """Write a JSON file."""
         try:
             with open(filepath, 'w', encoding='utf-8') as f:
                 json.dump(data, f, ensure_ascii=False, indent=2, default=str)
         except Exception as e:
-            print(f"写入文件 {filepath} 失败: {e}")
+            print(f'Could not write {filepath}: {e}')
             
     def _write_emotion_timeline_csv(self):
-        """生成情绪时间线CSV文件"""
+        """Export the emotion timeline as CSV."""
         csv_path = os.path.join(self.output_dir, 'emotion_timeline.csv')
         
         try:
@@ -167,13 +165,13 @@ class Recorder:
                             media_state.get('negative_comment_ratio', 0)
                         ])
                         
-            print(f"情绪时间线CSV已保存到: {csv_path}")
+            print(f'Emotion timeline CSV saved to: {csv_path}')
             
         except Exception as e:
-            print(f"生成CSV文件失败: {e}")
+            print(f'Could not generate CSV file: {e}')
             
     def get_summary_statistics(self) -> Dict[str, Any]:
-        """获取摘要统计信息"""
+        """Return summary statistics."""
         summary = {
             'total_records': self.stats['total_records'],
             'record_types': dict(self.stats['record_counts']),
@@ -208,7 +206,7 @@ class Recorder:
         return summary
         
     def export_for_analysis(self, export_path: str = None):
-        """导出数据供分析使用"""
+        """Export simulation data for analysis."""
         if export_path is None:
             export_path = os.path.join(self.output_dir, 'analysis_data.json')
             
@@ -224,7 +222,7 @@ class Recorder:
         return analysis_data
         
     def _extract_behavior_patterns(self) -> Dict[str, int]:
-        """从轨迹中提取行为模式"""
+        """Extract behavior patterns from recorded trajectories."""
         patterns = defaultdict(int)
         
         for traj_record in self.records['TRAJ']:

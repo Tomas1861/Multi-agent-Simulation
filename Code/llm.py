@@ -1,6 +1,4 @@
-"""
-LLM接口模块：提供与大语言模型的交互接口（完整修改版）
-"""
+"""Interfaces for real and simulated language model responses."""
 import os
 import requests
 import json
@@ -11,7 +9,7 @@ import re
 
 
 class LLM:
-    """LLM基类"""
+    """Base language model interface."""
 
     def __init__(self, config: Dict[str, Any]):
         self.config = config
@@ -22,16 +20,16 @@ class LLM:
         self.use_mock = config.get('use_mock', False)
 
     def fast_run(self, prompt: str) -> str:
-        """快速运行，获取模型响应"""
+        """Request a model response."""
         raise NotImplementedError("Subclass must implement fast_run method")
 
     def run(self, prompt: str, **kwargs) -> str:
-        """运行模型，支持额外参数"""
+        """Run the model with optional additional parameters."""
         return self.fast_run(prompt)
 
 
 class ZHIPULLM(LLM):
-    """智谱AI的LLM接口（完整修改版）"""
+    """Client for the Zhipu AI language model API."""
 
     def __init__(self, config: Dict[str, Any]):
         super().__init__(config)
@@ -41,7 +39,7 @@ class ZHIPULLM(LLM):
         self.fallback_count = 0
 
     def fast_run(self, prompt: str) -> str:
-        """调用智谱AI API"""
+        """Send a request to the Zhipu AI API."""
         if self.failed_count >= self.max_failures:
             return self._get_smart_fallback_response(prompt)
 
@@ -79,19 +77,19 @@ class ZHIPULLM(LLM):
                     self.failed_count = 0
                     return result['choices'][0]['message']['content'].strip()
                 elif response.status_code == 400:
-                    print(f"API请求格式错误: {response.text}")
+                    print(f'Invalid API request format: {response.text}')
                     return self._get_smart_fallback_response(prompt)
                 elif response.status_code == 401:
-                    print(f"API认证失败，请检查API密钥")
+                    print(f'API authentication failed. Check the API key.')
                     self.failed_count += 1
                     return self._get_smart_fallback_response(prompt)
                 else:
-                    print(f"API请求失败，状态码: {response.status_code}")
+                    print(f'API request failed with status {response.status_code}.')
 
             except requests.exceptions.Timeout:
-                print(f"API请求超时 (尝试 {attempt + 1}/{self.max_retries})")
+                print(f'API request timed out (attempt {attempt + 1}/{self.max_retries}).')
             except Exception as e:
-                print(f"API调用异常 (尝试 {attempt + 1}/{self.max_retries}): {e}")
+                print(f'API request error (attempt {attempt + 1}/{self.max_retries}): {e}')
 
             if attempt < self.max_retries - 1:
                 time.sleep(self.retry_delay * (attempt + 1))
@@ -100,7 +98,7 @@ class ZHIPULLM(LLM):
         return self._get_smart_fallback_response(prompt)
 
     def _sanitize_prompt(self, prompt: str) -> str:
-        """清理prompt中可能导致API错误的特殊字符"""
+        """Clean prompt characters that may cause API errors."""
         prompt = prompt.replace('{', '').replace('}', '')
         prompt = re.sub(r'(.)\1{10,}', r'\1\1\1', prompt)
         if len(prompt) > 1000:
@@ -108,7 +106,7 @@ class ZHIPULLM(LLM):
         return prompt
 
     def _get_smart_fallback_response(self, prompt: str) -> str:
-        """提供更智能的后备响应"""
+        """Select a local fallback response for the prompt."""
         self.fallback_count += 1
         if "请只输出一个数字" in prompt or "选择" in prompt:
             if "MainState" in prompt:
@@ -204,19 +202,19 @@ class ZHIPULLM(LLM):
             return "我理解了。"
 
     def _get_fallback_response(self, prompt: str) -> str:
-        """向后兼容的方法"""
+        """Retain compatibility with the earlier fallback interface."""
         return self._get_smart_fallback_response(prompt)
 
 
 class MockLLM(LLM):
-    """用于测试的模拟LLM（完整修改版）"""
+    """Local mock language model for testing."""
 
     def __init__(self, config: Dict[str, Any]):
         super().__init__(config)
         self.response_count = 0
 
     def fast_run(self, prompt: str) -> str:
-        """生成模拟响应"""
+        """Generate a mock response."""
         self.response_count += 1
 
         zhipu = ZHIPULLM(self.config)
@@ -224,21 +222,21 @@ class MockLLM(LLM):
 
 
 def create_LLM(config: Dict[str, Any]) -> LLM:
-    """根据配置创建LLM实例"""
+    """Create the configured language model backend."""
     model_name = config['LLM_config'].get('model_name', 'mock')
 
     if config['LLM_config'].get('use_mock', False):
-        print("使用模拟LLM模式")
+        print('Using the mock language model.')
         return MockLLM(config['LLM_config'])
 
     if model_name.startswith('glm') or model_name.startswith('chatglm'):
         llm = ZHIPULLM(config['LLM_config'])
         if not llm.api_key:
-            print("警告：未提供API密钥，使用模拟LLM")
+            print('No API key supplied. Using the mock language model.')
             return MockLLM(config['LLM_config'])
         return llm
     elif model_name == 'mock':
-        print("使用模拟LLM进行测试")
+        print('Using the mock language model for testing.')
         return MockLLM(config['LLM_config'])
     else:
         return ZHIPULLM(config['LLM_config'])

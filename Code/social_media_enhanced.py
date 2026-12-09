@@ -8,7 +8,7 @@ from utils_enhanced import *
 from emotion_analyzer import EmotionAnalyzer
 
 class Reply():
-    """评论回复数据模型：存储单条回复的基本信息和情绪特征"""
+    """Store the text, author and emotional features of a single reply."""
     def __init__(self, rid, cid, reply_text, author_id=None):
         self.rid = rid
         self.cid = cid
@@ -47,10 +47,7 @@ class Comment():
 
 
 class SocialMedia():
-    """
-    社交平台核心类：模拟社交媒体环境，管理用户评论、情绪分析、内容过滤和互动行为
-    支持干预机制（如辟谣、情绪安抚）和动态内容展示逻辑
-    """
+    """Manage comments, emotion scoring, content filtering, interactions and visibility on the simulated platform."""
     def __init__(self, config, llm):
         self.global_config = config
         self.config = config['media_config']
@@ -89,7 +86,7 @@ class SocialMedia():
         self.emotion_analyzer = EmotionAnalyzer(llm)
 
     def analyze_and_categorize_comment(self, text, author_id=None, is_intervention=False):
-        """对评论文本进行情绪分析，判断正负性"""
+        """Score the comment and assign a content category."""
         emotion_scores = self.emotion_analyzer.analyze_content_emotion(text)
 
         negative_indicators = {
@@ -149,7 +146,7 @@ class SocialMedia():
         return emotion_scores, is_negative
 
     def extract_text_features(self, text):
-        """【新增】：提取文本特征用于辅助情绪判断"""
+        """Extract text features used to classify emotional content."""
         features = {
             'has_strong_negative_words': False,
             'has_excessive_punctuation': False,
@@ -177,7 +174,7 @@ class SocialMedia():
         return features
 
     def _evaluate_content_filter(self, text, emotion_scores, current_time, is_intervention):
-        """评估内容过滤结果；干预内容豁免过滤，但不改写情绪观测值。"""
+        """Evaluate content filtering. Intervention content is exempt, and its observed scores are retained."""
         result = {
             'should_filter': False,
             'filter_reason': None,
@@ -213,12 +210,12 @@ class SocialMedia():
 
                 if weighted_score > filter_config.get('severe_threshold', 0.7):
                     result['should_filter'] = True
-                    result['filter_reason'] = f"严重负面内容 (得分: {weighted_score:.2f})"
+                    result['filter_reason'] = f"Severely negative content (score: {weighted_score:.2f})"
 
                 for dim, threshold in filter_dimensions.items():
                     if filter_scores.get(dim, 0) > threshold:
                         result['should_filter'] = True
-                        result['filter_reason'] = f"{dim}超标 ({filter_scores[dim]:.2f} > {threshold})"
+                        result['filter_reason'] = f"{dim} above threshold ({filter_scores[dim]:.2f} > {threshold})"
                         break
 
         if not result['should_filter']:
@@ -248,9 +245,9 @@ class SocialMedia():
                     if len(code_list) > 0 and code_list[0] == '1':
                         self.detect_list.append(text)
                         result['should_filter'] = True
-                        result['filter_reason'] = "LLM检测为恶意内容"
+                        result['filter_reason'] = "Content flagged as malicious by the language model"
                 except Exception as e:
-                    print(f"恶意检测失败: {e}")
+                    print(f'Malicious-content detection failed: {e}')
 
         if result['should_filter']:
             result['downranked'] = False
@@ -259,7 +256,7 @@ class SocialMedia():
 
     def action_response(self, action, text_response, action_info, current_comment_id,
                         current_time, agent_id=None, is_intervention=False):
-        """动作响应分发：将用户动作路由到对应的处理方法"""
+        """Dispatch the requested action to its platform handler."""
         if isinstance(action_info, dict) and 'timestamp' in action_info:
             action_info['timestamp'] = current_time
 
@@ -289,7 +286,7 @@ class SocialMedia():
 
     def NoAction_action(self, text_response, action_info, current_comment_id,
                         current_time, agent_id=None, is_intervention=False):
-        """处理无操作指令（消除Unknown action警告）"""
+        """Handle an explicit no-action choice."""
         if self.global_config.get('debug', False):
             print(f"[NoAction] Agent {agent_id} took no action at {current_time}")
         return 'MainState'
@@ -300,8 +297,7 @@ class SocialMedia():
         return 'MainState'
 
     def get_comment_author_id(self, comment):
-        """获取评论作者ID"""
-        """获取评论作者ID，确保不返回None"""
+        """Return the author ID, defaulting to zero when it is missing."""
         if hasattr(comment, 'author_id') and comment.author_id is not None:
            return comment.author_id
         else:
@@ -309,7 +305,7 @@ class SocialMedia():
             return 0
 
     def get_comment_by_cid(self, cid):
-        """根据稳定CID获取评论对象，避免使用动态排序索引"""
+        """Find a comment by its stable ID independently of its current display rank."""
         if cid is None or cid < 0 or cid >= len(self.comment_list.loc):
             return None
 
@@ -327,7 +323,7 @@ class SocialMedia():
         return None
 
     def get_visible_comment_map(self, page=0, consider_weight=True):
-        """返回当前页可见评论与CID的映射。"""
+        """Map the comments visible on the current page to their stable IDs."""
         visible_comments = self.get_visible_comments(page=page, consider_weight=consider_weight)
         return [
             {
@@ -345,7 +341,7 @@ class SocialMedia():
         ]
 
     def resolve_comment_id(self, comment_ref, visible_comment_ids=None):
-        """将界面索引或CID统一解析为稳定CID"""
+        """Resolve a displayed position or a comment reference to a stable ID."""
         if isinstance(comment_ref, str):
             try:
                 comment_ref = int(comment_ref)
@@ -367,8 +363,7 @@ class SocialMedia():
 
     def Comment_action(self, text_response, action_info, current_comment_id,
                        current_time, agent_id=None, is_intervention=False):
-        """处理"评论"动作：创建评论对象，执行内容过滤，更新统计
-        核心逻辑：文本清理→情绪分析→多层过滤→添加评论/过滤列表"""
+        """Clean and score a comment, apply filtering, store the outcome and update counters."""
         text_response = self.enhanced_sanitize_text(text_response)
 
         emotion_scores, is_negative = self.analyze_and_categorize_comment(
@@ -407,7 +402,7 @@ class SocialMedia():
             added_comment.author_id = agent_id
             added_comment.like_num = comment.like_num
         else:
-            print(f"[内容过滤] {filter_reason}")
+            print(f'[Content filter] {filter_reason}')
             self.content_stats['filtered_comments'] += 1
             self.filtered_comments.append({
                 'comment': comment,
@@ -488,7 +483,7 @@ class SocialMedia():
 
     def Reply_action(self, text_response, action_info, current_comment_id,
                      current_time, agent_id=None, is_intervention=False):
-        """处理回复动作：创建回复对象，添加到评论的回复列表"""
+        """Create a reply and attach it to the target comment when eligible."""
         try:
             target_comment = self.get_comment_by_cid(current_comment_id)
             if target_comment is not None:
@@ -522,7 +517,7 @@ class SocialMedia():
                     self.content_stats['downranked_comments'] = self.content_stats.get('downranked_comments', 0) + 1
 
                 if should_filter:
-                    print(f"[回复过滤] {filter_reason}")
+                    print(f'[Reply filter] {filter_reason}')
                     self.content_stats['filtered_comments'] += 1
                     self.filtered_comments.append({
                         'reply': reply,
@@ -556,11 +551,11 @@ class SocialMedia():
         return 'CommentState'
 
     def enhanced_sanitize_text(self, text):
-        """增强的文本清理，避免API错误"""
+        """Clean generated text before processing."""
         if not text:
             return ""
 
-        # 移除或替换特殊字符
+        # Remove or replace special characters.
         import re
 
         text = ''.join(char for char in text if ord(char) >= 32 and ord(char) < 127 or ord(char) > 127)
@@ -605,7 +600,7 @@ class SocialMedia():
         return text.strip()
 
     def prepare_text_for_api(self, text):
-        """为API调用准备文本，移除可能导致问题的内容"""
+        """Prepare text for submission to the API."""
         text = re.sub(r'http[s]?://(?:[a-zA-Z]|[0-9]|[$-_@.&+]|[!*\\(\\),]|(?:%[0-9a-fA-F][0-9a-fA-F]))+', '[链接]',
                       text)
 
@@ -622,7 +617,7 @@ class SocialMedia():
         return 'MainState'
 
     def get_current_state(self):
-        """获取当前社交媒体状态（供干预代理使用）"""
+        """Return the current platform state for intervention agents."""
         recent_emotions = self.emotion_history[-20:] if len(self.emotion_history) > 20 else self.emotion_history
 
         avg_negative_emotion = 0
@@ -650,7 +645,7 @@ class SocialMedia():
         }
 
     def get_visible_comments(self, page=0, consider_weight=True):
-        """获取可见评论，考虑权重和干预优先级，支持分页"""
+        """Return a page of visible comments ranked by weight and intervention priority."""
         start = page * self.config['comment_pagesize']
         end = start + self.config['comment_pagesize']
 
@@ -675,7 +670,7 @@ class SocialMedia():
 
 
     def get_emotion_statistics(self):
-        """获取情绪统计信息：时间序列情绪数据、平均值、峰值、干预效果等"""
+        """Summarize the emotion time series, averages, peaks and intervention measures."""
         if not self.emotion_history:
             return {}
 
@@ -721,7 +716,7 @@ class SocialMedia():
         }
 
     def get_interaction_network_stats(self):
-        """获取互动网络统计：用户互动次数、网络密度、最活跃用户等"""
+        """Summarize interactions, network density and the most active users."""
         interaction_counts = {
             agent_id: len(interactions)
             for agent_id, interactions in self.interaction_network.items()
@@ -744,7 +739,7 @@ class SocialMedia():
         }
 
     def get_current_info(self):
-        """获取当前完整信息（用于模拟结束时记录）：评论、统计、过滤内容等"""
+        """Return the final platform state, including comments, statistics and filtered content."""
         processed_filtered_comments = []
         for cmt in self.filtered_comments:
             if isinstance(cmt, dict):

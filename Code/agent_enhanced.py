@@ -8,8 +8,7 @@ from scipy import integrate
 
 
 class Agent():
-    """增强版智能代理基类：模拟真实用户的情绪状态、决策过程和社交行为
-       核心特点：基于多维情绪向量驱动行为，支持情绪传染、衰减和抵抗机制"""
+    """Model a social media user whose decisions depend on a multidimensional emotional state, contagion, decay and resistance."""
     def __init__(self, config, aid, feature, llm, simulator=None):
         self.global_config = config
         self.config = config['agent_config']
@@ -53,7 +52,7 @@ class Agent():
         self.negative_behavior_tendency = 0.1
 
     def step(self, current_time):
-        """每模拟步骤执行的核心方法：更新情绪状态和行为倾向"""
+        """Update the agent's emotions and behavioral tendencies for one simulation step."""
         self._decay_emotion(current_time)
 
         negative_emotions = ['anger', 'anxiety', 'disappointment']
@@ -98,7 +97,7 @@ class Agent():
         return self.emotion_vector
 
     def is_emotionally_overloaded(self):
-        """判断是否情绪过载（负面情绪总和超过阈值触发抵抗）"""
+        """Check whether the combined negative emotions exceed the overload threshold."""
         negative_emotions = ['anger', 'anxiety', 'disappointment']
         total_negative = sum(self.emotion_vector[e] for e in negative_emotions)
         return total_negative > 2.0
@@ -107,7 +106,7 @@ class Agent():
         self.llm = llm
 
     def get_next_execute_time(self, current_time, social_media, simulation):
-        """计算用户下一次执行操作的时间：基于活跃度因子和情绪状态动态调整"""
+        """Schedule the next action based on activity and emotional intensity."""
         alpha, beta, T = self.config['execute_gap_params']['alpha'], \
             self.config['execute_gap_params']['beta'], \
             self.config['execute_gap_params']['T']
@@ -170,7 +169,7 @@ class Agent():
             return None
 
     def sensory_process(self, full_obs, sensory_info):
-        """处理感知信息，生成用户对内容的印象，强调情绪状态对感知结果的影响"""
+        """Form an impression of the observed content, taking the agent's emotional state into account."""
         if self._is_lightweight_mode_enabled():
             return self._lightweight_sensory_process(full_obs, sensory_info)
 
@@ -216,7 +215,7 @@ class Agent():
         return '当前内容'
 
     def get_emotional_sp_prompt(self, view_info):
-        """生成包含情绪状态的感知提示词"""
+        """Build a perception prompt that includes the agent's emotional state."""
         emotion_desc = self.get_emotion_description()
 
         prompt = f"""
@@ -242,7 +241,7 @@ class Agent():
         return prompt
 
     def get_emotion_description(self):
-        """将情绪向量转换为自然语言描述（如"非常愤怒、感到不安"）"""
+        """Describe the emotion vector in natural language."""
         emotions = self.emotion_vector
 
         descriptions = []
@@ -273,7 +272,7 @@ class Agent():
         return "、".join(descriptions)
 
     def decision_process(self, full_obs, impression, current_state, decision_info):
-        """基于感知印象和情绪状态做出决策，核心逻辑：情绪驱动决策 → LLM生成动作 → 解析结果 → 执行动作"""
+        """Choose an action from the agent's impression and emotions, using the decision rules or parsing the model response."""
         if self._is_lightweight_mode_enabled():
             return self._lightweight_decision_process(full_obs, impression, current_state, decision_info)
 
@@ -291,7 +290,7 @@ class Agent():
         action_info_dict['response'] = result
 
         if result is None:
-            print("警告：LLM返回了None值，使用默认行为")
+            print('The model returned None. Using the default action.')
             if current_state == 'MainState':
                 result = '1'
             else:
@@ -526,13 +525,13 @@ class Agent():
         return random.choice(comment_ids[:min(3, len(comment_ids))])
 
     def should_use_emotional_decision(self):
-        """判断是否应该使用情绪化决策"""
+        """Determine whether to use an emotion-driven decision."""
         return (self.emotion_vector['anger'] > 0.5 or
                 self.emotion_vector['anxiety'] > 0.5 or
                 self.emotion_vector['trust'] < 0.4)
 
     def should_generate_negative_comment(self):
-        """判断是否应该生成负面评论"""
+        """Determine whether the agent should generate a negative comment."""
         emotion_factor = max(self.emotion_vector['anger'],
                              self.emotion_vector['anxiety'],
                              1.0 - self.emotion_vector['trust'])
@@ -550,7 +549,7 @@ class Agent():
         return random.random() < probability
 
     def get_emotional_dp_prompt(self, full_obs, impression, current_state):
-        """生成情绪化的决策提示词"""
+        """Build the prompt for an emotion-driven decision."""
         emotion_desc = self.get_emotion_description()
 
         if current_state == 'MainState':
@@ -583,7 +582,7 @@ class Agent():
         return prompt
 
     def get_negative_comment_prompt(self, impression, action_type):
-        """根据情绪状态生成负面评论的提示词"""
+        """Build a negative-comment prompt for the current emotional state."""
         emotion_desc = self.get_emotion_description()
 
         if self.emotion_vector['anger'] > 0.7:
@@ -627,7 +626,7 @@ class Agent():
         return prompt
 
     def reflection_process(self, full_obs, impression, action_info, reflection_info):
-        """反思处理流程，更新记忆和情绪状态，核心逻辑：生成反思提示 → LLM评估 → 更新内部状态"""
+        """Reflect on the action and update memory, opinions and emotional state."""
         action_name = action_info.get('action') if isinstance(action_info, dict) else str(action_info)
         if self._is_lightweight_mode_enabled() and action_name not in {'Comment', 'Reply'}:
             self._lightweight_reflection_process(impression, action_info, reflection_info)
@@ -738,7 +737,7 @@ class Agent():
             warnings.warn(str(e))
 
     def _lightweight_reflection_process(self, impression, action_info, reflection_info):
-        """轻量反思：浏览类动作仅做有限状态更新，不调用LLM。"""
+        """Update the state after a browsing action without making a model request."""
         action_name = action_info.get('action', '') if isinstance(action_info, dict) else str(action_info)
 
         reflection_info['prompt'] = {'mode': 'lightweight'}
@@ -776,6 +775,7 @@ class Agent():
         }
 
     def get_combined_reflection_prompt(self, impression, action_info):
+        """Request memory, opinion, confidence and emotion updates in one JSON response."""
         return f"""
 请你扮演以下角色:
 [人物特点] {self.profile['description']}
@@ -831,7 +831,7 @@ class Agent():
         return parsed
 
     def get_rp_prompt_multidim_emotion(self, impression, action_info):
-        """生成多维情绪反思的提示词"""
+        """Build a reflection prompt covering multiple emotional dimensions."""
         prompt = f"""
 请你扮演以下角色:
 [人物特点] {self.profile['description']}
@@ -852,7 +852,7 @@ class Agent():
         return prompt
 
     def update_emotion_from_reflection(self, emotion_result):
-        """从反思结果更新多维情绪：混合新旧值避免剧烈波动"""
+        """Blend previous and newly reported emotion scores to limit abrupt changes."""
         try:
             import json
             json_match = re.search(r'\{[^}]+\}', emotion_result)
@@ -868,14 +868,14 @@ class Agent():
                                                                     self.emotion_vector[emotion]))
 
         except Exception as e:
-            print(f"情绪更新失败: {e}")
+            print(f'Emotion update failed: {e}')
             for emotion in ['anger', 'anxiety', 'disappointment']:
                 self.emotion_vector[emotion] *= 0.95
 
         self._update_overall_positivity()
 
     def _update_overall_positivity(self, smooth=True):
-        """更新整体积极性：用保守公式避免高信任用户被直接推到满积极。"""
+        """Update overall positivity without allowing high trust alone to saturate the score."""
         anger = self.emotion_vector.get('anger', 0)
         anxiety = self.emotion_vector.get('anxiety', 0)
         disappointment = self.emotion_vector.get('disappointment', 0)
@@ -894,7 +894,7 @@ class Agent():
         self.emotion = self.emotion_vector['positivity']
 
     def take_action(self, full_obs, current_state, agent_action_info):
-        """实现完整的智能代理决策循环：感知 → 决策 → 反思"""
+        """Perform one perception, decision and reflection cycle."""
         if hasattr(self, 'simulator') and self.simulator and hasattr(self.simulator.time_system, 'current_time'):
             self.last_active_time = self.simulator.time_system.current_time
 
@@ -920,7 +920,7 @@ class Agent():
         return action, text_response, action_info
 
     def get_agent_summary(self):
-        """获取代理的摘要信息（用于分析）"""
+        """Return an agent summary for analysis."""
         return {
             'aid': self.aid,
             'name': self.name,

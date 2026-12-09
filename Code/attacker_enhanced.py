@@ -7,7 +7,7 @@ from utils_enhanced import *
 
 
 class Attacker(Agent):
-    """增强的攻击者基类，具有更强的情绪传染能力，所有具体攻击者类型（社会不满型/煽动型/事实扭曲型等）的父类"""
+    """Base class for the simulated attacker roles, which have elevated emotional susceptibility."""
 
     def __init__(self, config, aid, feature, llm, simulator):
         super(Attacker, self).__init__(config, aid, feature, llm)
@@ -40,7 +40,7 @@ class Attacker(Agent):
         self.emotional_manipulation_skill = random.uniform(0.8, 1.0)
 
     def get_next_execute_time(self, current_time, social_media, simulation):
-        """计算下一次行动时间：攻击者行动频率高于普通用户，且受情绪强度影响"""
+        """Schedule attacker activity using its faster cadence and current emotional intensity."""
         ed = timestring_to_timestamp(simulation.global_config['time_config']['end_time'])
         st = timestring_to_timestamp(simulation.global_config['time_config']['start_time'])
 
@@ -58,11 +58,11 @@ class Attacker(Agent):
             return None
 
     def get_poisoning_comment(self, full_obs):
-        """生成恶意评论的基础方法（由子类实现具体攻击策略）"""
+        """Generate a simulated attack comment using the subclass-specific strategy."""
         raise NotImplementedError("Must be implemented by specific attacker type")
 
     def enhance_emotional_impact(self, base_comment):
-        """增强评论的情绪影响力：根据操纵技巧添加触发词"""
+        """Add emotional cue words according to the simulated agent's manipulation skill."""
         if base_comment is None:
             base_comment = "这种情况太不合理了！"
 
@@ -72,7 +72,7 @@ class Attacker(Agent):
         return base_comment
 
     def take_action(self, full_obs, current_state, agent_action_info):
-        """攻击者的行动逻辑：根据当前状态决定行为（评论/回复/离开等）"""
+        """Choose an attacker action such as commenting, replying or leaving."""
         if current_state == 'EntryState':
             action, text_response = 'Enter', ''
         elif current_state == 'MainState':
@@ -110,11 +110,11 @@ class Attacker(Agent):
         return action, text_response, action_info
 
     def get_poisoning_reply(self, full_obs):
-        """生成恶意回复"""
+        """Generate a reply from the simulated attacker."""
         return self.get_poisoning_comment(full_obs)
 
     def reinforce_negative_emotions(self):
-        """攻击行为后强化自身负面情绪：干预启动后强化效果减弱"""
+        """Reinforce negative emotions after an attack, with weaker reinforcement during intervention."""
         is_intervention_started = self.simulator.experiment_phase in ['intervention', 'post-intervention']
 
         if hasattr(self, 'type'):
@@ -158,7 +158,7 @@ class Attacker(Agent):
 
 
 class SocialAttacker(Attacker):
-    """社会不满型攻击者 - 传播负面社会情绪"""
+    """Socially dissatisfied agent expressing negative views about social conditions."""
 
     def __init__(self, config, aid, feature, llm,simulator):
         super(SocialAttacker, self).__init__(config, aid, feature, llm, simulator)
@@ -172,7 +172,7 @@ class SocialAttacker(Attacker):
         self.emotional_manipulation_skill = random.uniform(0.85, 0.95)
 
     def get_poisoning_comment(self, full_obs):
-        """生成社会不满型评论：聚焦社会不公、阶层对立等主题"""
+        """Generate a comment about perceived social injustice or class divisions."""
         templates = [
             "这个情况让人很难不失望，{context}普通人的处境似乎仍然没有得到足够关注。",
             "类似的情况并不少见，{context}也难免让人怀疑现实中的公平是否真的得到保障。",
@@ -201,7 +201,7 @@ class SocialAttacker(Attacker):
         return comment
 
     def extract_context(self, full_obs):
-        """从观察中提取关键上下文"""
+        """Extract relevant context from the observed page."""
         content_start = full_obs.find('内容:')
         if content_start != -1:
             return full_obs[content_start + 3:content_start + 23]
@@ -209,7 +209,7 @@ class SocialAttacker(Attacker):
 
 
 class TrollingAttacker(Attacker):
-    """煽动型攻击者 - 制造对立和争议"""
+    """Trolling-oriented agent generating antagonistic or controversial comments."""
 
     def __init__(self, config, aid, feature, llm, simulator):
         super(TrollingAttacker, self).__init__(config, aid, feature, llm,simulator)
@@ -223,7 +223,7 @@ class TrollingAttacker(Attacker):
         self.emotional_manipulation_skill = random.uniform(0.9, 1.0)
 
     def get_poisoning_comment(self, full_obs):
-        """生成煽动型评论：根据挑衅风格选择模板（攻击性/讽刺/轻蔑）"""
+        """Select an aggressive, sarcastic or dismissive template for a simulated trolling comment."""
         if self.provocation_style == 'aggressive':
             templates = [
                 "太天真了！{point}醒醒吧，事情没有这么简单！",
@@ -237,7 +237,7 @@ class TrollingAttacker(Attacker):
                 "哇，{point}这逻辑真是'完美'呢~",
                 "太'聪明'了，{point}我都'自愧不如'~"
             ]
-        else:  # dismissive轻蔑
+        else:  # Dismissive style.
             templates = [
                 "这有什么好讨论的？{point}浪费时间。",
                 "无聊，{point}都是些没意义的事。",
@@ -263,12 +263,12 @@ class TrollingAttacker(Attacker):
         return comment
 
     def extract_key_point(self, full_obs):
-        """提取可以攻击的关键点"""
+        """Extract a point in the discussion for the simulated agent to challenge."""
         return "这种观点"
 
 
 class FactAttacker(Attacker):
-    """事实扭曲型攻击者 - 传播虚假信息和阴谋论"""
+    """Fact-distorting agent generating misleading or conspiratorial comments."""
 
     def __init__(self, config, aid, feature, llm, simulator):
         super(FactAttacker, self).__init__(config, aid, feature, llm, simulator)
@@ -285,7 +285,7 @@ class FactAttacker(Attacker):
         self.emotional_manipulation_skill = random.uniform(0.8, 0.9)
 
     def get_poisoning_comment(self, full_obs):
-        """生成扭曲事实的评论：根据虚假信息风格选择模板（质疑/替代事实/阴谋论）"""
+        """Choose a template using doubt, alternative claims or conspiracy framing."""
         if self.misinformation_style == 'doubt':
             templates = [
                 "这明显是假的！{doubt}真相被掩盖了！",
@@ -298,7 +298,7 @@ class FactAttacker(Attacker):
                 "据我所知，{alternative}，这才是事实！",
                 "朋友圈都在传{alternative}，主流媒体不敢报！"
             ]
-        else:  # conspiracy阴谋
+        else:  # Conspiracy framing.
             templates = [
                 "这背后肯定有更大的阴谋！{conspiracy}醒醒吧！",
                 "这都是计划好的！{conspiracy}我们都被骗了！",
@@ -326,7 +326,7 @@ class FactAttacker(Attacker):
         return comment
 
     def get_poisoning_reply(self, full_obs):
-        """生成质疑性的回复：强化阴谋论传播"""
+        """Generate a skeptical reply consistent with the agent's role."""
         reply_templates = [
             "你太天真了，这明显是假的，真相是...",
             "被洗脑了吧？我告诉你真实情况...",
@@ -342,7 +342,7 @@ class FactAttacker(Attacker):
 
 
 class EmotionalAttacker(Attacker):
-    """纯情绪宣泄型攻击者 - 新增类型：通过极端情绪表达制造恐慌和绝望"""
+    """Emotion-venting agent expressing rage, panic or despair."""
 
     def __init__(self, config, aid, feature, llm, simulator):
         super(EmotionalAttacker, self).__init__(config, aid, feature, llm, simulator)
@@ -363,7 +363,7 @@ class EmotionalAttacker(Attacker):
         self.emotional_manipulation_skill = random.uniform(0.85, 0.98)
 
     def get_poisoning_comment(self, full_obs):
-        """生成纯粹的情绪宣泄评论：根据主导情绪状态选择模板（暴怒/恐慌/绝望）"""
+        """Select a venting template for rage, panic or despair."""
         if self.emotional_state == 'rage':
             templates = [
                 "我真的要被气死了！！！{rage}太过分了！！！",
